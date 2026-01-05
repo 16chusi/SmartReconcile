@@ -113,11 +113,20 @@ export const ModelCard: React.FC<ModelCardProps> = ({
       <div className="flex items-center gap-2 flex-shrink-0">
         <button
           onClick={() => onTest(model.id)}
-          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded transition-colors"
-          title="测试模型连接"
+          disabled={model.isTesting}
+          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+            model.isTesting
+              ? 'text-gray-500 bg-gray-100 cursor-not-allowed'
+              : 'text-blue-600 bg-blue-50 hover:bg-blue-100'
+          }`}
+          title={model.isTesting ? '测试中...' : '测试模型连接'}
         >
-          <TestTube className="w-3 h-3" />
-          测试
+          {model.isTesting ? (
+            <div className="w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          ) : (
+            <TestTube className="w-3 h-3" />
+          )}
+          {model.isTesting ? '测试中...' : '测试'}
         </button>
 
         <button

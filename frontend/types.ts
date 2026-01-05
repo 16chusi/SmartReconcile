@@ -121,6 +121,7 @@ export interface ModelConfig {
   isDefault: boolean;        // 是否默认模型
   isEnabled: boolean;        // 是否启用
   testPassed: boolean;       // 测试是否通过
+  isTesting?: boolean;       // 前端临时状态: 是否正在测试
   createdAt: string;         // 创建时间
   updatedAt: string;         // 更新时间
 }

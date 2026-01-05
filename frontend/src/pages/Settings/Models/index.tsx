@@ -86,22 +86,57 @@ export const ModelsPage: React.FC = () => {
 
   // 测试模型
   const handleTest = async (id: number) => {
+    const model = models.find(m => m.id === id);
+    if (!model) return;
+
+    console.log(`[ModelTest] 开始测试模型 - ID: ${id}, 名称: ${model.name}`);
+    console.log(`[ModelTest] 模型详情:`, {
+      name: model.name,
+      type: model.type,
+      provider: model.provider,
+      modelName: model.modelName,
+      baseUrl: model.baseUrl
+    });
+
+    // 显示测试中状态
+    setModels(prev => prev.map(m =>
+      m.id === id ? { ...m, isTesting: true } : m
+    ));
+
     try {
+      console.log(`[ModelTest] 调用后端测试接口...`);
       const result = await services.modelConfig.testModel(id);
+      console.log(`[ModelTest] 收到后端响应:`, result);
+
       if (result.success) {
-        alert('✅ 测试通过: ' + (result.message || '模型连接正常'));
-        // 更新测试状态
+        // 测试通过
+        console.log(`[ModelTest] ✅ 测试通过！`);
         setModels(prev => prev.map(m =>
-          m.id === id ? { ...m, testPassed: true } : m
+          m.id === id ? { ...m, testPassed: true, isTesting: false } : m
         ));
+
+        // 显示成功提示
+        const message = result.message || '模型连接正常';
+        alert(`✅ 测试通过!\n\n${message}\n\n模型: ${model.name}\n提供商: ${model.provider}\n类型: ${model.type}`);
       } else {
-        alert('❌ 测试失败: ' + (result.message || '模型连接失败'));
+        // 测试失败
+        console.log(`[ModelTest] ❌ 测试失败:`, result.message);
         setModels(prev => prev.map(m =>
-          m.id === id ? { ...m, testPassed: false } : m
+          m.id === id ? { ...m, testPassed: false, isTesting: false } : m
         ));
+
+        // 显示失败提示
+        const message = result.message || '模型连接失败';
+        alert(`❌ 测试失败!\n\n${message}\n\n请检查:\n1. API Key 是否正确\n2. Base URL 是否可访问\n3. 模型名称是否正确\n4. 网络连接是否正常`);
       }
     } catch (error) {
-      alert('测试出错: ' + error);
+      // 出错
+      console.log(`[ModelTest] ⚠️ 测试出错:`, error);
+      setModels(prev => prev.map(m =>
+        m.id === id ? { ...m, testPassed: false, isTesting: false } : m
+      ));
+
+      alert(`⚠️ 测试出错!\n\n${error}\n\n请检查控制台日志获取详细信息`);
     }
   };
 

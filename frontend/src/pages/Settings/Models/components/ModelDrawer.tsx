@@ -105,28 +105,112 @@ export const ModelDrawer: React.FC<ModelDrawerProps> = ({
     });
   };
 
-  // 测试模型
+  // 测试模型 (在抽屉中测试当前配置)
   const handleTest = async () => {
-    if (!form.apiKey || !form.modelName) {
-      setMessage({ type: 'error', text: '请先填写 API Key 和模型名称' });
+    // 验证必填字段
+    if (!form.apiKey || !form.modelName || !form.baseUrl) {
+      console.log(`[ModelTest] ❌ 验证失败: 缺少必填字段`);
+      setMessage({ type: 'error', text: '请填写 API Key、Base URL 和模型名称' });
       return;
     }
+
+    console.log(`[ModelTest] 开始测试配置（未保存）`);
+    console.log(`[ModelTest] 配置详情:`, form);
 
     setTesting(true);
     setMessage(null);
 
     try {
-      // 模拟测试逻辑（实际应该调用后端）
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // 构建临时配置对象用于测试
+      const testConfig = {
+        ...form,
+        id: model?.id || 0,  // 如果是编辑模式使用现有ID,否则为0
+        userId: 1,  // 临时用户ID
+        testPassed: false,
+        isDefault: false,
+        isEnabled: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
 
-      // 这里可以调用测试 API
-      // const result = await services.modelConfig.testModelWithConfig(form);
+      console.log(`[ModelTest] 调用前端测试方法...`);
+      const result = await testConfiguration(testConfig);
+      console.log(`[ModelTest] 测试结果:`, result);
 
-      setMessage({ type: 'success', text: '✅ 测试通过！模型配置有效' });
+      if (result.success) {
+        console.log(`[ModelTest] ✅ 测试通过！`);
+        setMessage({ type: 'success', text: `✅ 测试通过！${result.message}` });
+      } else {
+        console.log(`[ModelTest] ❌ 测试失败:`, result.message);
+        setMessage({ type: 'error', text: `❌ 测试失败: ${result.message}` });
+      }
     } catch (error) {
-      setMessage({ type: 'error', text: '❌ 测试失败: ' + error });
+      console.log(`[ModelTest] ⚠️ 测试出错:`, error);
+      setMessage({ type: 'error', text: `⚠️ 测试出错: ${error}` });
     } finally {
       setTesting(false);
+    }
+  };
+
+  // 临时测试配置的方法 (不保存到数据库)
+  const testConfiguration = async (config: any): Promise<{ success: boolean; message: string }> => {
+    try {
+      // 构建 API URL
+      let apiURL = config.baseUrl || '';
+      // 移除末尾的斜杠，避免重复
+      apiURL = apiURL.replace(/\/+$/, '');
+      // 确保末尾有斜杠
+      apiURL = apiURL + '/';
+
+      // 根据类型选择测试端点
+      let testURL: string;
+      let payload: any;
+
+      if (config.type === 'llm' || config.type === 'vision') {
+        testURL = apiURL + 'chat/completions';
+        payload = {
+          model: config.modelName,
+          messages: [
+            { role: 'system', content: 'You are a helpful assistant.' },
+            { role: 'user', content: 'Say hello in one word.' }
+          ],
+          max_tokens: 5,
+          temperature: config.temperature || 0.7
+        };
+        console.log(`[ModelTest] 使用 chat/completions 端点: ${testURL}`);
+      } else {
+        testURL = apiURL + 'models';
+        payload = null;
+        console.log(`[ModelTest] 使用 models 端点: ${testURL}`);
+      }
+
+      console.log(`[ModelTest] 发送 HTTP 请求...`);
+      console.log(`[ModelTest] 请求 Payload:`, payload);
+
+      // 发送请求
+      const response = await fetch(testURL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${config.apiKey}`
+        },
+        body: payload ? JSON.stringify(payload) : undefined
+      });
+
+      console.log(`[ModelTest] 收到响应 - 状态码: ${response.status}`);
+
+      if (response.ok) {
+        console.log(`[ModelTest] ✅ API 响应正常`);
+        return { success: true, message: 'API 连接正常,配置有效' };
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMsg = errorData?.error?.message || `HTTP ${response.status}`;
+        console.log(`[ModelTest] ❌ API 响应错误:`, errorMsg);
+        return { success: false, message: errorMsg };
+      }
+    } catch (error) {
+      console.log(`[ModelTest] ❌ 网络错误:`, error);
+      return { success: false, message: `网络错误: ${error}` };
     }
   };
 

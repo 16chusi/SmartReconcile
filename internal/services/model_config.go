@@ -1,6 +1,16 @@
 package services
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+
 	"SmartReconcile/internal/models"
 	"SmartReconcile/internal/storage"
 )
@@ -115,24 +125,132 @@ func (s *ModelConfigService) DeleteModel(userID uint, id uint) error {
 	return result.Error
 }
 
-// TestModel 测试模型连接
+// TestModel 测试模型连接 (兼容 OpenAI 接口)
 func (s *ModelConfigService) TestModel(userID uint, id uint) (bool, error) {
+	log.Printf("[ModelTest] 开始测试模型 - UserID: %d, ModelID: %d", userID, id)
+
 	config, err := s.GetModel(userID, id)
 	if err != nil {
+		log.Printf("[ModelTest] ❌ 获取模型失败: %v", err)
 		return false, err
 	}
 
-	// TODO: 实际调用 API 测试连接
-	// 这里可以添加实际的 API 调用逻辑
-	// 例如：调用 OpenAI/Gemini 的健康检查接口
+	log.Printf("[ModelTest] 模型信息: 名称=%s, 类型=%s, 提供商=%s, 模型=%s",
+		config.Name, config.Type, config.Provider, config.ModelName)
 
-	// 模拟测试通过
-	testPassed := config.APIKey != "" && config.ModelName != ""
+	// 验证必要字段
+	if config.APIKey == "" {
+		log.Printf("[ModelTest] ❌ API Key 为空")
+		return false, errors.New("API Key 不能为空")
+	}
+	if config.ModelName == "" {
+		log.Printf("[ModelTest] ❌ 模型名称为空")
+		return false, errors.New("模型名称不能为空")
+	}
+	if config.BaseURL == "" {
+		log.Printf("[ModelTest] ❌ Base URL 为空")
+		return false, errors.New("Base URL 不能为空")
+	}
 
-	// 更新测试状态
-	s.db.DB.Model(config).Update("test_passed", testPassed)
+	// 根据提供商构建 API 端点
+	apiURL := config.BaseURL
+	// 移除末尾的斜杠，避免重复
+	apiURL = strings.TrimSuffix(apiURL, "/")
+	// 确保末尾有斜杠
+	apiURL = apiURL + "/"
 
-	return testPassed, nil
+	// 测试端点: /models 或 /chat/completions
+	var testURL string
+	var payload []byte
+
+	// 对于 LLM 和 Vision 模型,使用 chat completions 测试
+	if config.Type == "llm" || config.Type == "vision" {
+		testURL = apiURL + "chat/completions"
+		payload, _ = json.Marshal(map[string]interface{}{
+			"model": config.ModelName,
+			"messages": []map[string]interface{}{
+				{
+					"role":    "system",
+					"content": "You are a helpful assistant.",
+				},
+				{
+					"role":    "user",
+					"content": "Say 'Hello, I am connected successfully' in English.",
+				},
+			},
+			"max_tokens":  10,
+			"temperature": config.Temperature,
+		})
+		log.Printf("[ModelTest] 使用 chat/completions 端点测试")
+	} else {
+		// 其他类型使用 models 端点
+		testURL = apiURL + "models"
+		log.Printf("[ModelTest] 使用 models 端点测试")
+	}
+
+	log.Printf("[ModelTest] 请求 URL: %s", testURL)
+	if payload != nil {
+		log.Printf("[ModelTest] 请求 Payload: %s", string(payload))
+	}
+
+	// 创建 HTTP 请求
+	req, err := http.NewRequest("POST", testURL, bytes.NewBuffer(payload))
+	if err != nil {
+		log.Printf("[ModelTest] ❌ 创建请求失败: %v", err)
+		s.db.DB.Model(config).Update("test_passed", false)
+		return false, fmt.Errorf("创建请求失败: %v", err)
+	}
+
+	// 设置请求头
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+config.APIKey)
+
+	log.Printf("[ModelTest] 发送 HTTP 请求...")
+
+	// 发送请求
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("[ModelTest] ❌ 请求失败: %v", err)
+		s.db.DB.Model(config).Update("test_passed", false)
+		return false, fmt.Errorf("请求失败: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// 读取响应
+	body, _ := io.ReadAll(resp.Body)
+
+	log.Printf("[ModelTest] 收到响应 - 状态码: %d", resp.StatusCode)
+	log.Printf("[ModelTest] 响应内容: %s", string(body))
+
+	// 检查状态码
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		// 测试通过
+		log.Printf("[ModelTest] ✅ 测试通过！")
+		s.db.DB.Model(config).Update("test_passed", true)
+		return true, nil
+	}
+
+	// 测试失败,返回错误信息
+	var errorResponse map[string]interface{}
+	if err := json.Unmarshal(body, &errorResponse); err == nil {
+		if errMsg, ok := errorResponse["error"].(map[string]interface{}); ok {
+			if message, ok := errMsg["message"].(string); ok {
+				log.Printf("[ModelTest] ❌ 测试失败: %s", message)
+				s.db.DB.Model(config).Update("test_passed", false)
+				return false, errors.New(message)
+			}
+		}
+	}
+
+	log.Printf("[ModelTest] ❌ 测试失败: 状态码 %d", resp.StatusCode)
+	s.db.DB.Model(config).Update("test_passed", false)
+	return false, fmt.Errorf("测试失败: 状态码 %d", resp.StatusCode)
+}
+
+// 辅助函数: 检查字符串后缀
+func hasSuffix(s, suffix string) bool {
+	return len(s) >= len(suffix) && s[len(s)-len(suffix):] == suffix
 }
 
 // GetModelsByType 获取指定类型的模型
