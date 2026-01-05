@@ -1,5 +1,5 @@
-import { 
-  IStatementService, IFileService, ITransactionService, IBillingService 
+import {
+  IStatementService, ITransactionService, IBillingService
 } from '../interfaces';
 import { 
   MonthlySummary, StatementFile, BankTransaction 
@@ -19,28 +19,7 @@ export class StatementServiceImpl implements IStatementService {
   }
 }
 
-export class FileServiceImpl implements IFileService {
-  async getFiles(searchQuery: string = ''): Promise<StatementFile[]> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async uploadFile(file: File): Promise<StatementFile> {
-    // Should convert File to base64 or handle path in Wails
-    throw new Error('Wails implementation pending');
-  }
-
-  async deleteFile(id: string): Promise<void> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async getFileDetail(id: string): Promise<StatementFile | null> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async reparseFile(id: string): Promise<StatementFile> {
-    throw new Error('Wails implementation pending');
-  }
-}
+// FileServiceImpl removed - using StatementFileServiceImpl instead
 
 export class TransactionServiceImpl implements ITransactionService {
   async getTransactions(filter: any): Promise<BankTransaction[]> {

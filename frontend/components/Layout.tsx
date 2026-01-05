@@ -13,7 +13,7 @@ import { HelpDrawer } from './HelpDrawer';
 interface LayoutProps {
   children: React.ReactNode;
   currentRoute: AppRoute;
-  onNavigate: (route: AppRoute) => void;
+  onNavigate: (route: AppRoute, data?: any) => void;
 }
 
 const SidebarItem = ({ 

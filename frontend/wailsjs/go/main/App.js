@@ -62,8 +62,20 @@ export function GetStatementFile(arg1) {
   return window['go']['main']['App']['GetStatementFile'](arg1);
 }
 
+export function GetStatementFileContent(arg1) {
+  return window['go']['main']['App']['GetStatementFileContent'](arg1);
+}
+
 export function GetStatementFiles(arg1) {
   return window['go']['main']['App']['GetStatementFiles'](arg1);
+}
+
+export function GetStatementSummary(arg1) {
+  return window['go']['main']['App']['GetStatementSummary'](arg1);
+}
+
+export function GetStatementTransactions(arg1, arg2) {
+  return window['go']['main']['App']['GetStatementTransactions'](arg1, arg2);
 }
 
 export function Greet(arg1) {
@@ -78,8 +90,8 @@ export function Logout() {
   return window['go']['main']['App']['Logout']();
 }
 
-export function ReparseFile(arg1) {
-  return window['go']['main']['App']['ReparseFile'](arg1);
+export function ReparseStatementFile(arg1) {
+  return window['go']['main']['App']['ReparseStatementFile'](arg1);
 }
 
 export function ResetConfig() {
@@ -112,4 +124,8 @@ export function UpdateModel(arg1, arg2, arg3) {
 
 export function UploadStatementFile(arg1, arg2) {
   return window['go']['main']['App']['UploadStatementFile'](arg1, arg2);
+}
+
+export function ValidateStatementFile(arg1) {
+  return window['go']['main']['App']['ValidateStatementFile'](arg1);
 }

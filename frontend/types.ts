@@ -2,6 +2,7 @@ export enum AppRoute {
   DASHBOARD = 'dashboard',
   STATEMENTS = 'statements', // Reconciliation (Aggregated)
   FILES = 'files',           // Raw Statement Files
+  FILE_DETAIL = 'file_detail', // File Detail View
   TRANSACTIONS = 'transactions', // Renamed UI to "预收停车费"
   SETTINGS = 'settings',
   BILLING = 'billing',       // Renamed UI to "实扣停车费"
@@ -176,43 +177,91 @@ export interface DashboardStats {
 
 // Domain Types
 export interface StatementFile {
-  id: string;
-  fileName: string;
-  uploadDate: string;
-  status: 'processing' | 'completed' | 'error';
-  recordCount: number;
-  
-  // Parsed Header Info
-  bankName?: string;
-  accountName?: string;
+  id: number;
+  userId: number;
+  originalName: string;
+  storagePath: string;
+  md5: string;
+  fileSize: number;
+  fileType: string;
+  status: 'pending' | 'processing' | 'completed' | 'error';
+  parseError?: string;
+
+  // 解析结果 - 表头信息
   accountNo?: string;
+  accountName?: string;
+  bankName?: string;
   currency?: string;
   accountType?: string;
   periodStart?: string;
   periodEnd?: string;
-  previousBalance?: number;
+  reconciliationPeriod?: string;
+  openingBalance?: number;
 
-  // Parsed Footer/Summary Info
+  // 解析结果 - 表尾汇总
   debitTotal?: number;
   creditTotal?: number;
   closingBalance?: number;
-  
-  // Legacy field support if needed, though creditTotal is preferred
-  totalAmount?: number; 
+  recordCount?: number;
+
+  createdAt: string;
+  updatedAt: string;
+
+  // 关联数据
+  transactions?: BankTransaction[];
 }
 
 export interface BankTransaction {
-  id: string;
-  fileId: string; // Link to source file
-  date: string; // YYYY-MM-DD
-  type: string; // e.g., "转账收入", "网上支付"
-  amount: number; 
-  direction: 'debit' | 'credit';
-  balance: number;
-  description: string;
-  oppositeAccountName: string; // Extracted Company Name
+  id: number;
+  fileId: number;
+  userId: number;
+
+  // 表格字段
+  sequenceNo: number;
+  bookingDate: string;
+  valueDate: string;
+  transactionType: string;
+  voucherType: string;
   voucherNo: string;
-  referenceNo?: string; // Bank Reference / Flow No.
+  details: string;
+  debitAmount: number;
+  creditAmount: number;
+  balance: number;
+  referenceNo: string;
+  notes: string;
+
+  // 智能提取字段
+  companyName?: string;
+  companyId?: number;
+
+  createdAt: string;
+}
+
+// 交易记录列表响应
+export interface TransactionListResponse {
+  transactions: BankTransaction[];
+  total: number;
+}
+
+// 交易筛选条件
+export interface TransactionFilters {
+  startDate?: string;
+  endDate?: string;
+  transactionType?: string;
+  minAmount?: number;
+  maxAmount?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+// 验证结果
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
 }
 
 export interface MonthlySummary {

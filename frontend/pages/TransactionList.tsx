@@ -1,242 +1,493 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  Search, Filter, Calendar, RefreshCw, ArrowUpRight, ArrowDownLeft, FileText, Download 
-} from 'lucide-react';
-import { MOCK_TRANSACTIONS, MOCK_FILES } from '../services/mockData';
-import { StatementFile } from '../types';
-import { FileDetailDrawer } from '../components/FileDetailDrawer';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Box,
+  Card,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Typography,
+  IconButton,
+  Button,
+  TextField,
+  Stack,
+  Chip,
+  Tooltip,
+  TablePagination,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Collapse,
+  Divider,
+} from '@mui/material';
+import {
+  ArrowBack as ArrowBackIcon,
+  Search as SearchIcon,
+  FilterList as FilterListIcon,
+  ExpandMore as ExpandMoreIcon,
+  ExpandLess as ExpandLessIcon,
+  Download as DownloadIcon,
+} from '@mui/icons-material';
+import { services } from '../services/factory';
+import { BankTransaction, StatementFile, TransactionFilters } from '../types';
 
-export const TransactionList: React.FC = () => {
-  // Filter States
-  const [filters, setFilters] = useState({
+interface TransactionListProps {
+  fileId?: number;
+}
+
+export const TransactionList: React.FC<TransactionListProps> = ({ fileId: propFileId }) => {
+  const fileId = propFileId ? String(propFileId) : undefined;
+
+  const [file, setFile] = useState<StatementFile | null>(null);
+  const [transactions, setTransactions] = useState<BankTransaction[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [total, setTotal] = useState(0);
+
+  // 筛选条件
+  const [filters, setFilters] = useState<TransactionFilters>({
     startDate: '',
     endDate: '',
-    type: 'all',
-    search: ''
+    transactionType: '',
+    minAmount: undefined,
+    maxAmount: undefined,
+    search: '',
+    sortBy: 'booking_date',
+    sortOrder: 'desc',
+    page: 1,
+    pageSize: 50,
   });
 
-  // State for file detail drawer
-  const [viewingFile, setViewingFile] = useState<StatementFile | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
 
-  // Unique types for dropdown
-  const uniqueTypes = useMemo(() => {
-    const types = new Set(MOCK_TRANSACTIONS.map(t => t.type));
-    return Array.from(types);
-  }, []);
-
-  // Filter Logic
-  const filteredTransactions = useMemo(() => {
-    return MOCK_TRANSACTIONS.filter(t => {
-      const matchStart = filters.startDate ? t.date >= filters.startDate : true;
-      const matchEnd = filters.endDate ? t.date <= filters.endDate : true;
-      const matchType = filters.type !== 'all' ? t.type === filters.type : true;
-      const matchSearch = filters.search 
-        ? (t.description.toLowerCase().includes(filters.search.toLowerCase()) || 
-           t.oppositeAccountName.toLowerCase().includes(filters.search.toLowerCase()) || 
-           t.voucherNo.includes(filters.search) ||
-           t.referenceNo?.includes(filters.search))
-        : true;
-
-      return matchStart && matchEnd && matchType && matchSearch;
-    });
-  }, [filters]);
-
-  // Aggregates
-  const summary = useMemo(() => {
-    return filteredTransactions.reduce((acc, curr) => {
-      if (curr.direction === 'debit') {
-        acc.debit += curr.amount;
-      } else {
-        acc.credit += curr.amount;
-      }
-      return acc;
-    }, { debit: 0, credit: 0 });
-  }, [filteredTransactions]);
-
-  // Helper to get filename
-  const getFileName = (fileId: string) => {
-    return MOCK_FILES.find(f => f.id === fileId)?.fileName || '未知文件';
-  };
-
-  const handleOpenFile = (fileId: string) => {
-    const file = MOCK_FILES.find(f => f.id === fileId);
-    if (file) {
-      setViewingFile(file);
+  // 加载文件信息
+  const loadFile = useCallback(async () => {
+    if (!fileId) return;
+    try {
+      const result = await services.statementFile.getFileById(parseInt(fileId));
+      setFile(result);
+    } catch (err) {
+      console.error('加载文件信息失败:', err);
     }
+  }, [fileId]);
+
+  // 加载交易记录
+  const loadTransactions = useCallback(async () => {
+    if (!fileId) return;
+    setLoading(true);
+    try {
+      const result = await services.statementFile.getTransactions(parseInt(fileId), filters);
+      setTransactions(result.transactions);
+      setTotal(result.total);
+    } catch (err) {
+      console.error('加载交易记录失败:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [fileId, filters]);
+
+  useEffect(() => {
+    loadFile();
+  }, [loadFile]);
+
+  useEffect(() => {
+    loadTransactions();
+  }, [loadTransactions]);
+
+  // 处理筛选变化
+  const handleFilterChange = (field: keyof TransactionFilters, value: any) => {
+    setFilters(prev => ({
+      ...prev,
+      [field]: value,
+      page: 1, // 重置到第一页
+    }));
   };
 
-  const handleReset = () => {
-    setFilters({ startDate: '', endDate: '', type: 'all', search: '' });
+  // 处理分页变化
+  const handlePageChange = (event: any, newPage: number) => {
+    setFilters(prev => ({ ...prev, page: newPage + 1 }));
+  };
+
+  const handleRowsPerPageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setFilters(prev => ({
+      ...prev,
+      pageSize: parseInt(event.target.value, 10),
+      page: 1,
+    }));
+  };
+
+  // 导出交易记录
+  const handleExport = async () => {
+    // 这里可以实现导出功能
+    alert('导出功能待实现');
+  };
+
+  // 格式化金额
+  const formatAmount = (amount: number, type: 'debit' | 'credit') => {
+    if (!amount || amount === 0) return '-';
+    const formatted = amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (type === 'debit' && amount > 0) {
+      return <span style={{ color: '#d32f2f' }}>{formatted}</span>;
+    }
+    if (type === 'credit' && amount > 0) {
+      return <span style={{ color: '#2e7d32' }}>{formatted}</span>;
+    }
+    return formatted;
+  };
+
+  // 格式化日期
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '-';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('zh-CN');
+  };
+
+  // 余额颜色
+  const getBalanceColor = (balance: number) => {
+    if (balance < 0) return 'error.main';
+    if (balance > 100000) return 'success.main';
+    return 'text.primary';
   };
 
   return (
-    <div className="h-full flex flex-col space-y-4">
-      {/* Page Header */}
-      <div className="flex justify-between items-center">
-        <div>
-           <h1 className="text-2xl font-bold text-gray-800">预收停车费</h1>
-           <p className="text-sm text-gray-500 mt-1">查看所有解析自银行对账单的客户充值/预缴记录</p>
-        </div>
-        <button className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium">
-          <Download className="w-4 h-4" />
-          <span>导出 Excel</span>
-        </button>
-      </div>
+    <Box sx={{ p: 3 }}>
+      {/* 顶部操作栏 */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          {fileId && (
+            <Typography variant="caption" color="text.secondary" sx={{ bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
+              文件ID: {fileId}
+            </Typography>
+          )}
+          <Box>
+            <Typography variant="h5" fontWeight="bold">
+              交易明细
+            </Typography>
+            {file && (
+              <Typography variant="caption" color="text.secondary">
+                {file.originalName} - {file.accountName} ({file.periodStart} ~ {file.periodEnd})
+              </Typography>
+            )}
+          </Box>
+        </Stack>
+        <Stack direction="row" spacing={2}>
+          <Button
+            variant="outlined"
+            startIcon={<FilterListIcon />}
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            筛选
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<DownloadIcon />}
+            onClick={handleExport}
+          >
+            导出
+          </Button>
+        </Stack>
+      </Box>
 
-      {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-4 md:space-y-0 md:flex md:items-center md:space-x-4">
-         <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-500 whitespace-nowrap">日期范围:</span>
-            <div className="relative">
-               <input 
-                  type="date" 
-                  className="pl-3 pr-2 py-1.5 border border-gray-300 rounded-md text-sm outline-none focus:border-blue-500"
-                  value={filters.startDate}
-                  onChange={(e) => setFilters({...filters, startDate: e.target.value})}
-               />
-            </div>
-            <span className="text-gray-400">-</span>
-            <div className="relative">
-               <input 
-                  type="date" 
-                  className="pl-3 pr-2 py-1.5 border border-gray-300 rounded-md text-sm outline-none focus:border-blue-500"
-                  value={filters.endDate}
-                  onChange={(e) => setFilters({...filters, endDate: e.target.value})}
-               />
-            </div>
-         </div>
+      {/* 汇总信息卡片 */}
+      {file && (
+        <Card sx={{ mb: 2, p: 2 }}>
+          <Stack direction="row" spacing={3} justifyContent="space-around" flexWrap="wrap">
+            <Box textAlign="center">
+              <Typography variant="caption" color="text.secondary">期初余额</Typography>
+              <Typography variant="h6" fontWeight="bold" color="primary">
+                {file.openingBalance?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || 0}
+              </Typography>
+            </Box>
+            <Box textAlign="center">
+              <Typography variant="caption" color="text.secondary">借方合计</Typography>
+              <Typography variant="h6" fontWeight="bold" color="error">
+                {file.debitTotal?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || 0}
+              </Typography>
+            </Box>
+            <Box textAlign="center">
+              <Typography variant="caption" color="text.secondary">贷方合计</Typography>
+              <Typography variant="h6" fontWeight="bold" color="success">
+                {file.creditTotal?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || 0}
+              </Typography>
+            </Box>
+            <Box textAlign="center">
+              <Typography variant="caption" color="text.secondary">期末余额</Typography>
+              <Typography variant="h6" fontWeight="bold" color={getBalanceColor(file.closingBalance || 0)}>
+                {file.closingBalance?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || 0}
+              </Typography>
+            </Box>
+            <Box textAlign="center">
+              <Typography variant="caption" color="text.secondary">记录数</Typography>
+              <Typography variant="h6" fontWeight="bold">
+                {file.recordCount || 0}
+              </Typography>
+            </Box>
+          </Stack>
+        </Card>
+      )}
 
-         <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-500 whitespace-nowrap">类型:</span>
-            <div className="relative">
-               <select 
-                  className="pl-3 pr-8 py-1.5 border border-gray-300 rounded-md text-sm outline-none focus:border-blue-500 appearance-none bg-white w-32"
-                  value={filters.type}
-                  onChange={(e) => setFilters({...filters, type: e.target.value})}
-               >
-                  <option value="all">全部</option>
-                  {uniqueTypes.map(t => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-               </select>
-               <Filter className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 pointer-events-none" />
-            </div>
-         </div>
+      {/* 筛选面板 */}
+      <Collapse in={showFilters}>
+        <Card sx={{ mb: 2, p: 2 }}>
+          <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+            筛选条件
+          </Typography>
+          <Stack spacing={2}>
+            <Stack direction="row" spacing={2}>
+              <TextField
+                label="开始日期"
+                type="date"
+                size="small"
+                value={filters.startDate}
+                onChange={(e) => handleFilterChange('startDate', e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                sx={{ flex: 1 }}
+              />
+              <TextField
+                label="结束日期"
+                type="date"
+                size="small"
+                value={filters.endDate}
+                onChange={(e) => handleFilterChange('endDate', e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                sx={{ flex: 1 }}
+              />
+              <FormControl size="small" sx={{ flex: 1 }}>
+                <InputLabel>交易类型</InputLabel>
+                <Select
+                  value={filters.transactionType}
+                  onChange={(e) => handleFilterChange('transactionType', e.target.value)}
+                  label="交易类型"
+                >
+                  <MenuItem value="">全部</MenuItem>
+                  <MenuItem value="消费">消费</MenuItem>
+                  <MenuItem value="退款">退款</MenuItem>
+                  <MenuItem value="转账">转账</MenuItem>
+                </Select>
+              </FormControl>
+            </Stack>
+            <Stack direction="row" spacing={2}>
+              <TextField
+                label="最小金额"
+                type="number"
+                size="small"
+                value={filters.minAmount || ''}
+                onChange={(e) => handleFilterChange('minAmount', e.target.value ? parseFloat(e.target.value) : undefined)}
+                sx={{ flex: 1 }}
+              />
+              <TextField
+                label="最大金额"
+                type="number"
+                size="small"
+                value={filters.maxAmount || ''}
+                onChange={(e) => handleFilterChange('maxAmount', e.target.value ? parseFloat(e.target.value) : undefined)}
+                sx={{ flex: 1 }}
+              />
+              <TextField
+                label="搜索"
+                size="small"
+                value={filters.search}
+                onChange={(e) => handleFilterChange('search', e.target.value)}
+                sx={{ flex: 2 }}
+                InputProps={{
+                  startAdornment: <SearchIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />,
+                }}
+              />
+            </Stack>
+            <Stack direction="row" spacing={2}>
+              <FormControl size="small" sx={{ flex: 1 }}>
+                <InputLabel>排序字段</InputLabel>
+                <Select
+                  value={filters.sortBy}
+                  onChange={(e) => handleFilterChange('sortBy', e.target.value)}
+                  label="排序字段"
+                >
+                  <MenuItem value="booking_date">记账日期</MenuItem>
+                  <MenuItem value="amount">金额</MenuItem>
+                  <MenuItem value="balance">余额</MenuItem>
+                </Select>
+              </FormControl>
+              <FormControl size="small" sx={{ flex: 1 }}>
+                <InputLabel>排序方式</InputLabel>
+                <Select
+                  value={filters.sortOrder}
+                  onChange={(e) => handleFilterChange('sortOrder', e.target.value)}
+                  label="排序方式"
+                >
+                  <MenuItem value="desc">降序</MenuItem>
+                  <MenuItem value="asc">升序</MenuItem>
+                </Select>
+              </FormControl>
+            </Stack>
+          </Stack>
+        </Card>
+      </Collapse>
 
-         <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <input 
-               type="text" 
-               placeholder="搜索付款方、摘要、凭证号..."
-               className="w-full pl-9 pr-4 py-1.5 border border-gray-300 rounded-md text-sm outline-none focus:border-blue-500"
-               value={filters.search}
-               onChange={(e) => setFilters({...filters, search: e.target.value})}
-            />
-         </div>
-
-         <button 
-            onClick={handleReset}
-            className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors flex items-center space-x-1"
-            title="重置所有筛选"
-         >
-            <RefreshCw className="w-4 h-4" />
-            <span className="text-sm md:hidden">重置</span>
-         </button>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-         <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 flex items-center justify-between">
-            <div>
-               <p className="text-xs text-blue-600 font-medium mb-1">记录笔数</p>
-               <p className="text-xl font-bold text-blue-800">{filteredTransactions.length}</p>
-            </div>
-            <FileText className="w-8 h-8 text-blue-200" />
-         </div>
-         <div className="bg-green-50 p-4 rounded-lg border border-green-100 flex items-center justify-between">
-            <div>
-               <p className="text-xs text-green-600 font-medium mb-1">预收总计 (贷方)</p>
-               <p className="text-xl font-bold text-green-800">¥ {summary.credit.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
-            </div>
-            <ArrowDownLeft className="w-8 h-8 text-green-200" />
-         </div>
-         <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 flex items-center justify-between">
-            <div>
-               <p className="text-xs text-gray-500 font-medium mb-1">其他支出 (借方)</p>
-               <p className="text-xl font-bold text-gray-800">¥ {summary.debit.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
-            </div>
-            <ArrowUpRight className="w-8 h-8 text-gray-200" />
-         </div>
-      </div>
-
-      {/* Main Table */}
-      <div className="flex-1 bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
-        <div className="overflow-auto flex-1 scrollbar-default">
-          <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="bg-gray-50 text-gray-600 font-medium border-b border-gray-200 sticky top-0 z-10 shadow-sm">
-              <tr>
-                <th className="px-4 py-3 border-r border-gray-100 w-12 text-center">序号</th>
-                <th className="px-4 py-3 border-r border-gray-100 w-28">到账日期</th>
-                <th className="px-4 py-3 border-r border-gray-100 w-24">类型</th>
-                <th className="px-4 py-3 border-r border-gray-100 min-w-[240px]">摘要/业务编号</th>
-                <th className="px-4 py-3 border-r border-gray-100 text-right w-32">预收金额 (贷)</th>
-                <th className="px-4 py-3 border-r border-gray-100 min-w-[200px]">付款方户名</th>
-                <th className="px-4 py-3 border-r border-gray-100 w-32">流水号</th>
-                <th className="px-4 py-3 min-w-[150px]">来源文件</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredTransactions.map((t, index) => (
-                <tr key={t.id} className="hover:bg-blue-50/30 transition-colors">
-                  <td className="px-4 py-3 text-center text-gray-500">{index + 1}</td>
-                  <td className="px-4 py-3 text-gray-800">{t.date}</td>
-                  <td className="px-4 py-3">
-                     <span className="px-2 py-0.5 bg-gray-100 rounded text-xs text-gray-600 border border-gray-200">
-                        {t.type}
-                     </span>
-                  </td>
-                  <td className="px-4 py-3">
-                     <div className="flex flex-col">
-                        <span className="font-mono text-xs text-gray-500 mb-0.5">{t.voucherNo}</span>
-                        <span className="text-gray-800 truncate max-w-xs" title={t.description}>{t.description}</span>
-                     </div>
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono font-medium text-green-600">
-                     {t.direction === 'credit' ? t.amount.toLocaleString(undefined, {minimumFractionDigits: 2}) : '-'}
-                  </td>
-                  <td className="px-4 py-3 text-gray-700 truncate max-w-xs" title={t.oppositeAccountName}>
-                     {t.oppositeAccountName}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-gray-500 truncate max-w-[120px]" title={t.referenceNo}>
-                     {t.referenceNo || '-'}
-                  </td>
-                  <td 
-                    className="px-4 py-3 text-xs text-blue-600 truncate max-w-[150px] cursor-pointer hover:underline" 
-                    title={getFileName(t.fileId)}
-                    onClick={() => handleOpenFile(t.fileId)}
+      {/* 交易记录表格 */}
+      <Paper sx={{ width: '100%', overflow: 'hidden' }}>
+        <TableContainer sx={{ maxHeight: 'calc(100vh - 400px)' }}>
+          <Table stickyHeader>
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>序号</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>记账日期</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>凭证类型</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>摘要</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>借方金额</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>贷方金额</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>余额</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>对方户名</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>备注</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={9} align="center" sx={{ p: 4 }}>
+                    <Typography color="text.secondary">加载中...</Typography>
+                  </TableCell>
+                </TableRow>
+              ) : transactions.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} align="center" sx={{ p: 4 }}>
+                    <Typography color="text.secondary">
+                      {filters.search || filters.startDate || filters.endDate || filters.transactionType
+                        ? '未找到匹配的交易记录'
+                        : '暂无交易记录'}
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                transactions.map((transaction) => (
+                  <TableRow
+                    key={transaction.id}
+                    hover
+                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
                   >
-                     {getFileName(t.fileId)}
-                  </td>
-                </tr>
-              ))}
-              {filteredTransactions.length === 0 && (
-                 <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-gray-500">
-                       没有找到符合条件的记录
-                    </td>
-                 </tr>
+                    <TableCell>{transaction.sequenceNo}</TableCell>
+                    <TableCell>{formatDate(transaction.bookingDate)}</TableCell>
+                    <TableCell>
+                      <Chip
+                        label={transaction.voucherType || '-'}
+                        size="small"
+                        variant="outlined"
+                        sx={{ minWidth: 60 }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Tooltip title={transaction.details}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            maxWidth: 200,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {transaction.details || '-'}
+                        </Typography>
+                      </Tooltip>
+                    </TableCell>
+                    <TableCell>{formatAmount(transaction.debitAmount, 'debit')}</TableCell>
+                    <TableCell>{formatAmount(transaction.creditAmount, 'credit')}</TableCell>
+                    <TableCell>
+                      <Typography
+                        variant="body2"
+                        fontWeight="bold"
+                        color={getBalanceColor(transaction.balance)}
+                      >
+                        {transaction.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          maxWidth: 150,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {transaction.companyName || '-'}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{
+                          maxWidth: 120,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          display: 'block',
+                        }}
+                      >
+                        {transaction.notes || '-'}
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ))
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      
-      {/* Detail Drawer for Source File */}
-      <FileDetailDrawer 
-        isOpen={!!viewingFile}
-        onClose={() => setViewingFile(null)}
-        file={viewingFile}
-      />
-    </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
+        <TablePagination
+          rowsPerPageOptions={[10, 20, 50, 100]}
+          component="div"
+          count={total}
+          rowsPerPage={filters.pageSize || 50}
+          page={(filters.page || 1) - 1}
+          onPageChange={handlePageChange}
+          onRowsPerPageChange={handleRowsPerPageChange}
+          labelRowsPerPage="每页行数"
+          labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count} 条`}
+        />
+      </Paper>
+
+      {/* 统计信息 */}
+      <Box sx={{ mt: 2 }}>
+        <Card sx={{ p: 2 }}>
+          <Stack direction="row" spacing={3} flexWrap="wrap">
+            <Box>
+              <Typography variant="caption" color="text.secondary">当前显示</Typography>
+              <Typography variant="subtitle1" fontWeight="bold" sx={{ ml: 1, display: 'inline' }}>
+                {transactions.length}
+              </Typography>
+              <Typography variant="caption" color="text.secondary"> 条记录</Typography>
+            </Box>
+            <Box>
+              <Typography variant="caption" color="text.secondary">总记录数</Typography>
+              <Typography variant="subtitle1" fontWeight="bold" sx={{ ml: 1, display: 'inline' }}>
+                {total}
+              </Typography>
+            </Box>
+            {file && (
+              <>
+                <Box>
+                  <Typography variant="caption" color="text.secondary">借方合计</Typography>
+                  <Typography variant="subtitle1" fontWeight="bold" color="error" sx={{ ml: 1, display: 'inline' }}>
+                    {file.debitTotal?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || 0}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="caption" color="text.secondary">贷方合计</Typography>
+                  <Typography variant="subtitle1" fontWeight="bold" color="success" sx={{ ml: 1, display: 'inline' }}>
+                    {file.creditTotal?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || 0}
+                  </Typography>
+                </Box>
+              </>
+            )}
+          </Stack>
+        </Card>
+      </Box>
+    </Box>
   );
 };
+
+export default TransactionList;

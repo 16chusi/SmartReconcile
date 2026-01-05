@@ -1,0 +1,412 @@
+package services
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"os/exec"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// PDFParserService PDF解析服务
+type PDFParserService struct{}
+
+// NewPDFParserService 创建PDF解析服务
+func NewPDFParserService() *PDFParserService {
+	return &PDFParserService{}
+}
+
+// ParseResult 解析结果
+type ParseResult struct {
+	Header       StatementHeader
+	Transactions []TransactionRecord
+	Summary      StatementSummary
+}
+
+type StatementHeader struct {
+	AccountNo            string
+	AccountName          string
+	BankName             string
+	Currency             string
+	AccountType          string
+	PeriodStart          string
+	PeriodEnd            string
+	ReconciliationPeriod string
+	OpeningBalance       float64
+}
+
+type TransactionRecord struct {
+	SequenceNo      int
+	BookingDate     string
+	ValueDate       string
+	TransactionType string
+	VoucherType     string
+	VoucherNo       string
+	Details         string
+	DebitAmount     float64
+	CreditAmount    float64
+	Balance         float64
+	ReferenceNo     string
+	Notes           string
+}
+
+type StatementSummary struct {
+	DebitTotal     float64
+	CreditTotal    float64
+	PageBalance    float64
+	ClosingBalance float64
+	RecordCount    int
+}
+
+// ParseStatement 解析对账单PDF
+func (p *PDFParserService) ParseStatement(filePath string) (*ParseResult, error) {
+	// 调用 pdftotext 提取文本
+	cmd := exec.Command("pdftotext", "-layout", filePath, "-")
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("PDF提取失败: %v", err)
+	}
+
+	text := out.String()
+
+	// 调试：输出原始文本
+	fmt.Printf("=== 原始PDF文本 ===\n%s\n==================\n", text)
+
+	return p.parseText(text)
+}
+
+// parseText 解析文本内容
+func (p *PDFParserService) parseText(text string) (*ParseResult, error) {
+	result := &ParseResult{}
+	lines := strings.Split(text, "\n")
+
+	// 解析头部
+	if err := p.parseHeader(lines, &result.Header); err != nil {
+		return nil, fmt.Errorf("解析头部失败: %v", err)
+	}
+
+	// 解析交易记录
+	if err := p.parseTransactions(lines, &result.Transactions); err != nil {
+		return nil, fmt.Errorf("解析交易失败: %v", err)
+	}
+
+	// 解析汇总
+	if err := p.parseSummary(lines, &result.Summary); err != nil {
+		return nil, fmt.Errorf("解析汇总失败: %v", err)
+	}
+
+	// 调试输出
+	fmt.Printf("=== 解析结果 ===\n")
+	fmt.Printf("头部 - 账号: %s, 账户名: %s, 开户行: %s\n", result.Header.AccountNo, result.Header.AccountName, result.Header.BankName)
+	fmt.Printf("头部 - 币种: %s, 账户类型: %s\n", result.Header.Currency, result.Header.AccountType)
+	fmt.Printf("头部 - 周期: %s ~ %s, 对账周期: %s\n", result.Header.PeriodStart, result.Header.PeriodEnd, result.Header.ReconciliationPeriod)
+	fmt.Printf("头部 - 期初余额: %.2f\n", result.Header.OpeningBalance)
+	fmt.Printf("汇总 - 借方: %.2f, 贷方: %.2f\n", result.Summary.DebitTotal, result.Summary.CreditTotal)
+	fmt.Printf("汇总 - 本页余额: %.2f, 期末余额: %.2f\n", result.Summary.PageBalance, result.Summary.ClosingBalance)
+	fmt.Printf("交易记录数: %d\n", len(result.Transactions))
+	if len(result.Transactions) > 0 {
+		fmt.Printf("首条交易: 序号%d, 日期%s, 借方%.2f, 贷方%.2f, 余额%.2f\n",
+			result.Transactions[0].SequenceNo, result.Transactions[0].BookingDate,
+			result.Transactions[0].DebitAmount, result.Transactions[0].CreditAmount, result.Transactions[0].Balance)
+	}
+	fmt.Printf("================\n")
+
+	return result, nil
+}
+
+// parseHeader 解析头部信息
+func (p *PDFParserService) parseHeader(lines []string, header *StatementHeader) error {
+	// 遍历所有行查找头部信息
+	for _, line := range lines {
+		// 提取账号 - 支持多种格式
+		if strings.Contains(line, "账号") {
+			// 格式1: 账号: 1234567890
+			re := regexp.MustCompile(`账号[:：\s]*(\d{10,20})`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.AccountNo = matches[1]
+			}
+		}
+
+		// 提取账户名称
+		if strings.Contains(line, "账户名称") && header.AccountName == "" {
+			// 支持: 账户名称: 张三 或 账户名称 张三 开户行
+			re := regexp.MustCompile(`账户名称[:：\s]*([^\s].*?)(?:\s+开户行|开户行|$)`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.AccountName = strings.TrimSpace(matches[1])
+			}
+		}
+
+		// 提取开户行
+		if strings.Contains(line, "开户行") && header.BankName == "" {
+			re := regexp.MustCompile(`开户行[:：\s]*([^\s].*?)(?:\s+|$)`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.BankName = strings.TrimSpace(matches[1])
+			}
+		}
+
+		// 提取币种
+		if strings.Contains(line, "币种") && header.Currency == "" {
+			re := regexp.MustCompile(`币种[:：\s]*(\S+)`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.Currency = matches[1]
+			}
+		}
+
+		// 提取账户类型
+		if strings.Contains(line, "账户类型") && header.AccountType == "" {
+			re := regexp.MustCompile(`账户类型[:：\s]*([^\s].*?)(?:\s+|$)`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.AccountType = strings.TrimSpace(matches[1])
+			}
+		}
+
+		// 提取承前页余额
+		if strings.Contains(line, "承前页余额") && header.OpeningBalance == 0 {
+			re := regexp.MustCompile(`承前页余额[:：\s]*([\d,]+\.\d{2})`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				balanceStr := strings.ReplaceAll(matches[1], ",", "")
+				if val, err := strconv.ParseFloat(balanceStr, 64); err == nil {
+					header.OpeningBalance = val
+				}
+			}
+		}
+
+		// 提取起始日期 - 支持多种格式
+		if strings.Contains(line, "起始日期") && header.PeriodStart == "" {
+			// 格式: 起始日期: 20250101 或 起始日期 20250101
+			re := regexp.MustCompile(`起始日期[:：\s]*(\d{4}[-\s]?\d{1,2}[-\s]?\d{1,2}|\d{8})`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.PeriodStart = strings.ReplaceAll(matches[1], "-", "")
+				header.PeriodStart = strings.ReplaceAll(header.PeriodStart, " ", "")
+			}
+		}
+
+		// 提取截止日期
+		if strings.Contains(line, "截止日期") && header.PeriodEnd == "" {
+			re := regexp.MustCompile(`截止日期[:：\s]*(\d{4}[-\s]?\d{1,2}[-\s]?\d{1,2}|\d{8})`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.PeriodEnd = strings.ReplaceAll(matches[1], "-", "")
+				header.PeriodEnd = strings.ReplaceAll(header.PeriodEnd, " ", "")
+			}
+		}
+
+		// 提取对账周期
+		if strings.Contains(line, "出账周期") && header.ReconciliationPeriod == "" {
+			re := regexp.MustCompile(`出账周期[:：\s]*(\S+)`)
+			matches := re.FindStringSubmatch(line)
+			if len(matches) > 1 {
+				header.ReconciliationPeriod = matches[1]
+			}
+		}
+	}
+
+	return nil
+}
+
+// parseTransactions 解析交易记录
+func (p *PDFParserService) parseTransactions(lines []string, transactions *[]TransactionRecord) error {
+	// 查找表格开始位置 (包含"序号"的行)
+	startIdx := -1
+	for i, line := range lines {
+		if strings.Contains(line, "序号") && strings.Contains(line, "记账日") {
+			startIdx = i + 1 // 跳过表头
+			break
+		}
+	}
+
+	if startIdx == -1 {
+		return fmt.Errorf("未找到表格")
+	}
+
+	// 解析表格行
+	currentTx := TransactionRecord{}
+	isMultiLine := false
+
+	for i := startIdx; i < len(lines); i++ {
+		line := lines[i]
+
+		// 跳过分隔线和空行
+		if strings.HasPrefix(line, "─") || strings.TrimSpace(line) == "" || strings.HasPrefix(line, "\f") {
+			// 如果是分隔线且有未完成的交易，保存它
+			if isMultiLine && currentTx.SequenceNo > 0 {
+				*transactions = append(*transactions, currentTx)
+				currentTx = TransactionRecord{}
+				isMultiLine = false
+			}
+			continue
+		}
+
+		// 跳过尾部汇总行
+		if strings.Contains(line, "借方合计") || strings.Contains(line, "Debit Total") {
+			break
+		}
+
+		// 检查是否是新行 (以 | 数字开头)
+		if strings.HasPrefix(line, "|") {
+			// 移除首尾的 |
+			line = strings.Trim(line, "|")
+			parts := strings.Split(line, "|")
+
+			// 如果是多行 continuation (序号为空)
+			if len(parts) > 0 && strings.TrimSpace(parts[0]) == "" {
+				// 这是上一行的 continuation
+				if currentTx.SequenceNo > 0 {
+					// 合并备注字段
+					if len(parts) >= 10 {
+						notes := strings.TrimSpace(parts[10])
+						if notes != "" {
+							if currentTx.Notes != "" {
+								currentTx.Notes += " " + notes
+							} else {
+								currentTx.Notes = notes
+							}
+						}
+					}
+					isMultiLine = true
+				}
+				continue
+			}
+
+			// 如果之前有未完成的多行交易，先保存
+			if isMultiLine && currentTx.SequenceNo > 0 {
+				*transactions = append(*transactions, currentTx)
+			}
+
+			// 开始新交易
+			currentTx = TransactionRecord{}
+			isMultiLine = false
+
+			// 解析各字段
+			if len(parts) >= 11 {
+				// 序号
+				if seqStr := strings.TrimSpace(parts[0]); seqStr != "" {
+					if seq, err := strconv.Atoi(seqStr); err == nil {
+						currentTx.SequenceNo = seq
+					}
+				}
+
+				// 记账日
+				currentTx.BookingDate = strings.TrimSpace(parts[1])
+
+				// 起息日
+				currentTx.ValueDate = strings.TrimSpace(parts[2])
+
+				// 交易类型
+				currentTx.TransactionType = strings.TrimSpace(parts[3])
+
+				// 凭证类型
+				currentTx.VoucherType = strings.TrimSpace(parts[4])
+
+				// 凭证号/详情
+				currentTx.VoucherNo = strings.TrimSpace(parts[5])
+
+				// 借方金额
+				if debitStr := strings.TrimSpace(parts[6]); debitStr != "" {
+					debitStr = strings.ReplaceAll(debitStr, ",", "")
+					if val, err := strconv.ParseFloat(debitStr, 64); err == nil {
+						currentTx.DebitAmount = val
+					}
+				}
+
+				// 贷方金额
+				if creditStr := strings.TrimSpace(parts[7]); creditStr != "" {
+					creditStr = strings.ReplaceAll(creditStr, ",", "")
+					if val, err := strconv.ParseFloat(creditStr, 64); err == nil {
+						currentTx.CreditAmount = val
+					}
+				}
+
+				// 余额
+				if balanceStr := strings.TrimSpace(parts[8]); balanceStr != "" {
+					balanceStr = strings.ReplaceAll(balanceStr, ",", "")
+					if val, err := strconv.ParseFloat(balanceStr, 64); err == nil {
+						currentTx.Balance = val
+					}
+				}
+
+				// 参考号
+				currentTx.ReferenceNo = strings.TrimSpace(parts[9])
+
+				// 备注
+				currentTx.Notes = strings.TrimSpace(parts[10])
+
+				// 标记为需要继续处理
+				isMultiLine = true
+			}
+		}
+	}
+
+	// 保存最后一行
+	if isMultiLine && currentTx.SequenceNo > 0 {
+		*transactions = append(*transactions, currentTx)
+	}
+
+	return nil
+}
+
+// parseSummary 解析汇总信息
+func (p *PDFParserService) parseSummary(lines []string, summary *StatementSummary) error {
+	// 查找包含"借方合计"的行
+	for _, line := range lines {
+		if strings.Contains(line, "借方合计") {
+			// 使用正则表达式提取数字，更可靠
+			// 格式如: 借方合计 10000.00 贷方合计 249762.40 本页余额 2201801.39 期末余额 2201801.39
+
+			// 提取借方合计
+			debitRe := regexp.MustCompile(`借方合计\s+([\d,]+\.\d{2})`)
+			if matches := debitRe.FindStringSubmatch(line); len(matches) > 1 {
+				valStr := strings.ReplaceAll(matches[1], ",", "")
+				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
+					summary.DebitTotal = val
+				}
+			}
+
+			// 提取贷方合计
+			creditRe := regexp.MustCompile(`贷方合计\s+([\d,]+\.\d{2})`)
+			if matches := creditRe.FindStringSubmatch(line); len(matches) > 1 {
+				valStr := strings.ReplaceAll(matches[1], ",", "")
+				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
+					summary.CreditTotal = val
+				}
+			}
+
+			// 提取本页余额
+			pageBalanceRe := regexp.MustCompile(`本页余额\s+([\d,]+\.\d{2})`)
+			if matches := pageBalanceRe.FindStringSubmatch(line); len(matches) > 1 {
+				valStr := strings.ReplaceAll(matches[1], ",", "")
+				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
+					summary.PageBalance = val
+				}
+			}
+
+			// 提取期末余额
+			closingBalanceRe := regexp.MustCompile(`期末余额\s+([\d,]+\.\d{2})`)
+			if matches := closingBalanceRe.FindStringSubmatch(line); len(matches) > 1 {
+				valStr := strings.ReplaceAll(matches[1], ",", "")
+				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
+					summary.ClosingBalance = val
+				}
+			}
+
+			break
+		}
+	}
+
+	// 记录数从交易列表获取
+	summary.RecordCount = 0 // 在外部设置
+
+	return nil
+}

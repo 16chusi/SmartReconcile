@@ -3,7 +3,8 @@ import {
   BankTransaction, MonthlySummary, Company, FinancialReportItem,
   LLMConfig, AppConfig, DashboardStats, ChangePasswordParams,
   Config, WindowConfig, LogConfig, AppSettings, UISettings, SecurityConfig, ExportConfig,
-  ModelConfig, CreateModelConfig, UpdateModelConfig, ModelType
+  ModelConfig, CreateModelConfig, UpdateModelConfig, ModelType,
+  TransactionFilters, ValidationResult
 } from '../../types';
 
 // 1. 认证服务接口
@@ -27,16 +28,40 @@ export interface IStatementService {
   exportStatements(year: number, type: ('prepaid' | 'consumption' | 'balance')[]): Promise<void>;
 }
 
-// 4. 单据文件服务接口 (FileService)
-export interface IFileService {
-  getFiles(searchQuery?: string): Promise<StatementFile[]>;
+// 4. 对账单文件服务接口 (StatementFileService)
+export interface IStatementFileService {
+  // 文件管理
   uploadFile(file: File): Promise<StatementFile>;
-  deleteFile(id: string): Promise<void>;
-  getFileDetail(id: string): Promise<StatementFile | null>;
-  reparseFile(id: string): Promise<StatementFile>;
+  getFiles(searchQuery?: string): Promise<StatementFile[]>;
+  getFileById(id: number): Promise<StatementFile | null>;
+  deleteFile(id: number): Promise<void>;
+  reparseFile(id: number): Promise<StatementFile>;
+
+  // 交易记录
+  getTransactions(fileId: number, filters?: TransactionFilters): Promise<{
+    transactions: BankTransaction[];
+    total: number;
+  }>;
+
+  // 汇总信息
+  getSummary(fileId: number): Promise<{
+    debitTotal: number;
+    creditTotal: number;
+    recordCount: number;
+    minDate: string;
+    maxDate: string;
+    minBalance: number;
+    maxBalance: number;
+  }>;
+
+  // 验证
+  validateFile(id: number): Promise<ValidationResult>;
+
+  // 获取文件内容（用于PDF预览）
+  getFileContent(id: number): Promise<Uint8Array>;
 }
 
-// 5. 交易流水服务接口 (TransactionService)
+// 5. 交易流水服务接口 (TransactionService) - 保留兼容
 export interface ITransactionService {
   getTransactions(filter: {
     startDate?: string;

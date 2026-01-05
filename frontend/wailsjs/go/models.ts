@@ -24,15 +24,19 @@ export namespace models {
 	    id: number;
 	    fileId: number;
 	    userId: number;
-	    date: string;
-	    type: string;
-	    amount: number;
-	    direction: string;
-	    balance: number;
-	    description: string;
-	    oppositeAccountName: string;
+	    sequenceNo: number;
+	    bookingDate: string;
+	    valueDate: string;
+	    transactionType: string;
+	    voucherType: string;
 	    voucherNo: string;
+	    details: string;
+	    debitAmount: number;
+	    creditAmount: number;
+	    balance: number;
 	    referenceNo: string;
+	    notes: string;
+	    companyName: string;
 	    companyId?: number;
 	    // Go type: time
 	    createdAt: any;
@@ -46,15 +50,19 @@ export namespace models {
 	        this.id = source["id"];
 	        this.fileId = source["fileId"];
 	        this.userId = source["userId"];
-	        this.date = source["date"];
-	        this.type = source["type"];
-	        this.amount = source["amount"];
-	        this.direction = source["direction"];
-	        this.balance = source["balance"];
-	        this.description = source["description"];
-	        this.oppositeAccountName = source["oppositeAccountName"];
+	        this.sequenceNo = source["sequenceNo"];
+	        this.bookingDate = source["bookingDate"];
+	        this.valueDate = source["valueDate"];
+	        this.transactionType = source["transactionType"];
+	        this.voucherType = source["voucherType"];
 	        this.voucherNo = source["voucherNo"];
+	        this.details = source["details"];
+	        this.debitAmount = source["debitAmount"];
+	        this.creditAmount = source["creditAmount"];
+	        this.balance = source["balance"];
 	        this.referenceNo = source["referenceNo"];
+	        this.notes = source["notes"];
+	        this.companyName = source["companyName"];
 	        this.companyId = source["companyId"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	    }
@@ -361,13 +369,15 @@ export namespace models {
 	    fileType: string;
 	    status: string;
 	    parseError: string;
-	    bankName: string;
-	    accountName: string;
 	    accountNo: string;
+	    accountName: string;
+	    bankName: string;
 	    currency: string;
+	    accountType: string;
 	    periodStart: string;
 	    periodEnd: string;
-	    previousBalance: number;
+	    reconciliationPeriod: string;
+	    openingBalance: number;
 	    debitTotal: number;
 	    creditTotal: number;
 	    closingBalance: number;
@@ -393,13 +403,15 @@ export namespace models {
 	        this.fileType = source["fileType"];
 	        this.status = source["status"];
 	        this.parseError = source["parseError"];
-	        this.bankName = source["bankName"];
-	        this.accountName = source["accountName"];
 	        this.accountNo = source["accountNo"];
+	        this.accountName = source["accountName"];
+	        this.bankName = source["bankName"];
 	        this.currency = source["currency"];
+	        this.accountType = source["accountType"];
 	        this.periodStart = source["periodStart"];
 	        this.periodEnd = source["periodEnd"];
-	        this.previousBalance = source["previousBalance"];
+	        this.reconciliationPeriod = source["reconciliationPeriod"];
+	        this.openingBalance = source["openingBalance"];
 	        this.debitTotal = source["debitTotal"];
 	        this.creditTotal = source["creditTotal"];
 	        this.closingBalance = source["closingBalance"];
@@ -407,6 +419,38 @@ export namespace models {
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	        this.transactions = this.convertValues(source["transactions"], BankTransaction);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class TransactionListResponse {
+	    transactions: BankTransaction[];
+	    total: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new TransactionListResponse(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.transactions = this.convertValues(source["transactions"], BankTransaction);
+	        this.total = source["total"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -469,6 +513,57 @@ export namespace models {
 		    }
 		    return a;
 		}
+	}
+
+}
+
+export namespace services {
+	
+	export class TransactionFilters {
+	    StartDate: string;
+	    EndDate: string;
+	    TransactionType: string;
+	    MinAmount: number;
+	    MaxAmount: number;
+	    Search: string;
+	    SortBy: string;
+	    SortOrder: string;
+	    Page: number;
+	    PageSize: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new TransactionFilters(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.StartDate = source["StartDate"];
+	        this.EndDate = source["EndDate"];
+	        this.TransactionType = source["TransactionType"];
+	        this.MinAmount = source["MinAmount"];
+	        this.MaxAmount = source["MaxAmount"];
+	        this.Search = source["Search"];
+	        this.SortBy = source["SortBy"];
+	        this.SortOrder = source["SortOrder"];
+	        this.Page = source["Page"];
+	        this.PageSize = source["PageSize"];
+	    }
+	}
+	export class ValidationResult {
+	    IsValid: boolean;
+	    Errors: string[];
+	    Warnings: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ValidationResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.IsValid = source["IsValid"];
+	        this.Errors = source["Errors"];
+	        this.Warnings = source["Warnings"];
+	    }
 	}
 
 }

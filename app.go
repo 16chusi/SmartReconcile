@@ -21,6 +21,7 @@ type App struct {
 	companyHandler     *handlers.CompanyHandler
 	configHandler      *handlers.ConfigHandler
 	modelConfigHandler *handlers.ModelConfigHandler
+	statementHandler   *handlers.StatementHandler
 }
 
 // NewApp creates a new App application struct
@@ -65,6 +66,13 @@ func (a *App) startup(ctx context.Context) {
 	a.configHandler = handlers.NewConfigHandler(configManager)
 	a.modelConfigHandler = handlers.NewModelConfigHandler(modelConfigService)
 
+	// 初始化对账单处理器
+	statementHandler, err := handlers.NewStatementHandler(db)
+	if err != nil {
+		panic(fmt.Sprintf("对账单处理器初始化失败: %v", err))
+	}
+	a.statementHandler = statementHandler
+
 	// 初始化默认数据
 	if err := db.InitializeDefaultData(); err != nil {
 		fmt.Printf("初始化默认数据失败: %v\n", err)
@@ -98,33 +106,6 @@ func (a *App) Logout() error {
 // ChangePassword 修改密码
 func (a *App) ChangePassword(username, oldPass, newPass string) error {
 	return a.authHandler.ChangePassword(username, oldPass, newPass)
-}
-
-// ==================== 文件服务 (委托给 FileHandler) ====================
-
-// UploadStatementFile 上传对账单文件
-func (a *App) UploadStatementFile(file []byte, originalName string) (*models.StatementFile, error) {
-	return a.fileHandler.UploadStatementFile(file, originalName)
-}
-
-// GetStatementFiles 获取文件列表
-func (a *App) GetStatementFiles(searchQuery string) ([]models.StatementFile, error) {
-	return a.fileHandler.GetStatementFiles(searchQuery)
-}
-
-// GetStatementFile 获取单个文件
-func (a *App) GetStatementFile(id uint) (*models.StatementFile, error) {
-	return a.fileHandler.GetStatementFile(id)
-}
-
-// DeleteStatementFile 删除文件
-func (a *App) DeleteStatementFile(id uint) error {
-	return a.fileHandler.DeleteStatementFile(id)
-}
-
-// ReparseFile 重新解析文件
-func (a *App) ReparseFile(id uint) (*models.StatementFile, error) {
-	return a.fileHandler.ReparseFile(id)
 }
 
 // ==================== 公司服务 (委托给 CompanyHandler) ====================
@@ -221,6 +202,53 @@ func (a *App) GetModelsByType(userID uint, modelType string) ([]models.ModelConf
 // SetDefaultModel 设置默认模型
 func (a *App) SetDefaultModel(userID uint, id uint) error {
 	return a.modelConfigHandler.SetDefaultModel(userID, id)
+}
+
+// ==================== 对账单服务 (委托给 StatementHandler) ====================
+
+// UploadStatementFile 上传对账单文件
+func (a *App) UploadStatementFile(file []byte, originalName string) (*models.StatementFile, error) {
+	return a.statementHandler.UploadAndParse(file, originalName, 1)
+}
+
+// GetStatementFiles 获取对账单文件列表
+func (a *App) GetStatementFiles(searchQuery string) ([]models.StatementFile, error) {
+	return a.statementHandler.GetFiles(1, searchQuery)
+}
+
+// GetStatementFile 获取单个对账单文件
+func (a *App) GetStatementFile(id uint) (*models.StatementFile, error) {
+	return a.statementHandler.GetFile(id, 1)
+}
+
+// DeleteStatementFile 删除对账单文件
+func (a *App) DeleteStatementFile(id uint) error {
+	return a.statementHandler.DeleteFile(id, 1)
+}
+
+// ReparseStatementFile 重新解析对账单文件
+func (a *App) ReparseStatementFile(id uint) (*models.StatementFile, error) {
+	return a.statementHandler.ReParseFile(id, 1)
+}
+
+// GetStatementTransactions 获取对账单交易记录
+func (a *App) GetStatementTransactions(fileID uint, filters services.TransactionFilters) (*models.TransactionListResponse, error) {
+	return a.statementHandler.GetTransactions(fileID, 1, filters)
+}
+
+// GetStatementSummary 获取对账单汇总信息
+func (a *App) GetStatementSummary(fileID uint) (map[string]interface{}, error) {
+	return a.statementHandler.GetFileSummary(fileID, 1)
+}
+
+// ValidateStatementFile 验证对账单数据
+func (a *App) ValidateStatementFile(id uint) (*services.ValidationResult, error) {
+	return a.statementHandler.ValidateFile(id, 1)
+}
+
+// GetStatementFileContent 获取对账单文件内容（用于PDF预览）
+func (a *App) GetStatementFileContent(id uint) ([]byte, error) {
+	return a.statementHandler.GetFileContent(id, 1)
 }
 
 // ==================== 示例方法（保留） ====================

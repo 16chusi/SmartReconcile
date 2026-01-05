@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
-import { StatementList } from './pages/StatementList';
-import { StatementFiles } from './pages/StatementFiles';
+import { FileManagement } from './pages/FileManagement';
 import { TransactionList } from './pages/TransactionList';
+import { FileDetail } from './pages/FileDetail';
 import { Settings } from './pages/Settings';
 import { Billing } from './pages/Billing';
 import { CompanyManagement } from './pages/CompanyManagement';
-import { ReportManagement } from './pages/ReportManagement';
 import { AppRoute } from './types';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { HelpProvider } from './contexts/HelpContext';
@@ -15,24 +14,48 @@ import { AlertProvider } from './contexts/AlertContext';
 import { Login } from './pages/Login';
 import { AlertCenter } from './components/AlertCenter';
 
+// 用于传递 fileId 到 TransactionList 的上下文
+interface NavigationContextType {
+  fileId?: number;
+  setFileId?: (id?: number) => void;
+}
+
+export const NavigationContext = React.createContext<NavigationContextType>({});
+
 const AppContent: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(AppRoute.DASHBOARD);
+  const [fileId, setFileId] = useState<number | undefined>(undefined);
 
   if (!isAuthenticated) {
     return <Login />;
   }
+
+  const handleNavigate = (route: AppRoute, data?: any) => {
+    if ((route === AppRoute.TRANSACTIONS || route === AppRoute.FILE_DETAIL) && data?.fileId) {
+      setFileId(data.fileId);
+    } else {
+      setFileId(undefined);
+    }
+    setCurrentRoute(route);
+  };
 
   const renderContent = () => {
     switch (currentRoute) {
       case AppRoute.DASHBOARD:
         return <Dashboard />;
       case AppRoute.STATEMENTS:
-        return <StatementList />;
+        // Redirect to FileManagement for new document management
+        return <FileManagement onNavigate={handleNavigate} />;
       case AppRoute.FILES:
-        return <StatementFiles />;
+        return <FileManagement onNavigate={handleNavigate} />;
+      case AppRoute.FILE_DETAIL:
+        if (!fileId) {
+          return <FileManagement onNavigate={handleNavigate} />;
+        }
+        return <FileDetail fileId={fileId} onBack={() => handleNavigate(AppRoute.FILES)} />;
       case AppRoute.TRANSACTIONS:
-        return <TransactionList />;
+        return <TransactionList fileId={fileId} />;
       case AppRoute.SETTINGS:
         return <Settings />;
       case AppRoute.BILLING:
@@ -40,17 +63,20 @@ const AppContent: React.FC = () => {
       case AppRoute.COMPANIES:
         return <CompanyManagement />;
       case AppRoute.REPORTS:
-        return <ReportManagement />;
+        // Redirect to Dashboard for reports (new report page can be added later)
+        return <Dashboard />;
       default:
         return <Dashboard />;
     }
   };
 
   return (
-    <Layout currentRoute={currentRoute} onNavigate={setCurrentRoute}>
-      {renderContent()}
-      <AlertCenter />
-    </Layout>
+    <NavigationContext.Provider value={{ fileId, setFileId }}>
+      <Layout currentRoute={currentRoute} onNavigate={handleNavigate}>
+        {renderContent()}
+        <AlertCenter />
+      </Layout>
+    </NavigationContext.Provider>
   );
 };
 

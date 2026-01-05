@@ -3,6 +3,8 @@ package handlers
 import (
 	"SmartReconcile/internal/models"
 	"SmartReconcile/internal/services"
+	"SmartReconcile/internal/storage"
+	"fmt"
 )
 
 // FileHandler 文件处理器
@@ -30,7 +32,7 @@ func (h *FileHandler) GetStatementFiles(searchQuery string) ([]models.StatementF
 	return h.fileService.GetFiles(userID, searchQuery)
 }
 
-// GetStatementFile 获取单个文件
+// GetStatementFile 获取单个文件（带交易记录）
 func (h *FileHandler) GetStatementFile(id uint) (*models.StatementFile, error) {
 	userID := uint(1)
 	return h.fileService.GetFileByID(userID, id)
@@ -46,4 +48,50 @@ func (h *FileHandler) DeleteStatementFile(id uint) error {
 func (h *FileHandler) ReparseFile(id uint) (*models.StatementFile, error) {
 	userID := uint(1)
 	return h.fileService.ReparseFile(userID, id)
+}
+
+// GetStatementTransactions 获取对账单交易记录
+func (h *FileHandler) GetStatementTransactions(fileID uint, filters services.TransactionFilters) ([]models.BankTransaction, int64, error) {
+	userID := uint(1)
+
+	// 验证文件权限
+	file, err := h.fileService.GetFileByID(userID, fileID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if file.UserID != userID {
+		return nil, 0, fmt.Errorf("无权访问该文件")
+	}
+
+	// 创建交易服务
+	db, err := storage.NewDatabaseManager()
+	if err != nil {
+		return nil, 0, err
+	}
+	transactionService := services.NewTransactionService(db)
+
+	return transactionService.GetTransactions(fileID, userID, filters)
+}
+
+// GetStatementSummary 获取对账单汇总
+func (h *FileHandler) GetStatementSummary(fileID uint) (map[string]interface{}, error) {
+	userID := uint(1)
+
+	// 验证文件权限
+	file, err := h.fileService.GetFileByID(userID, fileID)
+	if err != nil {
+		return nil, err
+	}
+	if file.UserID != userID {
+		return nil, fmt.Errorf("无权访问该文件")
+	}
+
+	// 创建交易服务
+	db, err := storage.NewDatabaseManager()
+	if err != nil {
+		return nil, err
+	}
+	transactionService := services.NewTransactionService(db)
+
+	return transactionService.GetSummary(fileID, userID)
 }
