@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartReconcile AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              jianshu: {
+                DEFAULT: '#ea6f5a', // The core Jianshu red/orange
+                dark: '#d96450',
+                light: '#fdf6f5', // Very light warm background
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      /* Custom scrollbar for tables */
+      .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+      }
+      .scrollbar-default::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+      }
+      .scrollbar-default::-webkit-scrollbar-track {
+          background: #f1f1f1;
+      }
+      .scrollbar-default::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+      }
+      .scrollbar-default::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+      }
+      /* Desktop App Feel */
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        user-select: none; /* Prevent text selection generally */
+        cursor: default;
+        background-color: transparent; /* Allows window translucency if configured in Wails */
+      }
+      /* Allow selection in inputs and text areas */
+      input, textarea, [contenteditable] {
+        user-select: text;
+        cursor: text;
+      }
+      /* Allow selection in specific selectable areas (like tables if needed) */
+      .selectable {
+        user-select: text;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
+    "recharts": "https://esm.sh/recharts@^3.6.0",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

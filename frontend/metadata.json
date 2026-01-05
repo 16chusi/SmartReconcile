@@ -1,0 +1,5 @@
+{
+  "name": "SmartReconcile AI",
+  "description": "Intelligent bank statement reconciliation system using LLM to automate PDF parsing, data aggregation by company/month, and financial reporting.",
+  "requestFramePermissions": []
+}
