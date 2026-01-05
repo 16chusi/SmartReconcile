@@ -27,13 +27,133 @@ export interface ChangePasswordParams {
   newPass: string;
 }
 
-// Config Types
+// ==================== 配置系统类型定义 ====================
+
+// 窗口配置
+export interface WindowConfig {
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+  maximized: boolean;
+  alwaysOnTop: boolean;
+}
+
+// 日志配置
+export interface LogConfig {
+  level: 'debug' | 'info' | 'warn' | 'error';
+  path: string;
+  maxSize: number;      // MB
+  maxBackups: number;
+  maxAge: number;       // 天
+}
+
+// AI 模型配置
 export interface LLMConfig {
   provider: 'openai' | 'gemini' | 'custom';
   apiKey: string;
   baseUrl: string;
-  modelName: string;
+  model: string;
+  temperature: number;  // 0-2
+  maxTokens: number;
 }
+
+// 应用设置
+export interface AppSettings {
+  language: string;     // 'zh-CN' / 'en-US'
+  theme: 'light' | 'dark';
+  checkUpdate: boolean;
+  autoSave: boolean;
+  saveInterval: number; // 秒
+}
+
+// UI 设置
+export interface UISettings {
+  sidebarCollapsed: boolean;
+  tablePageSize: number;
+  showWelcome: boolean;
+  enableAnimation: boolean;
+}
+
+// 安全配置
+export interface SecurityConfig {
+  passwordHash: string;
+  sessionTimeout: number; // 秒
+  encryptData: boolean;
+}
+
+// 导出配置
+export interface ExportConfig {
+  defaultFormat: 'excel' | 'csv';
+  exportPath: string;
+  includeHeaders: boolean;
+}
+
+// 完整配置结构
+export interface Config {
+  window: WindowConfig;
+  log: LogConfig;
+  llm: LLMConfig;
+  app: AppSettings;
+  ui: UISettings;
+  security: SecurityConfig;
+  export: ExportConfig;
+}
+
+// ==================== AI 模型配置类型（Dify 风格） ====================
+
+export type ModelType = 'llm' | 'vision' | 'embed' | 'tts' | 'stt';
+
+export type ModelProvider = 'openai' | 'gemini' | 'claude' | 'azure' | 'custom';
+
+export interface ModelConfig {
+  id: number;
+  userId: number;
+  name: string;              // 模型显示名称
+  type: ModelType;           // 模型类型
+  provider: ModelProvider;   // 提供商
+  apiKey?: string;           // API 密钥
+  baseUrl?: string;          // 基础 URL
+  modelName: string;         // 模型名称
+  temperature: number;       // 温度参数 (0-2)
+  maxTokens: number;         // 最大令牌数
+  extraConfig?: string;      // 额外配置（JSON）
+  isDefault: boolean;        // 是否默认模型
+  isEnabled: boolean;        // 是否启用
+  testPassed: boolean;       // 测试是否通过
+  createdAt: string;         // 创建时间
+  updatedAt: string;         // 更新时间
+}
+
+export interface CreateModelConfig {
+  name: string;
+  type: ModelType;
+  provider: ModelProvider;
+  apiKey?: string;
+  baseUrl?: string;
+  modelName: string;
+  temperature?: number;
+  maxTokens?: number;
+  extraConfig?: string;
+  isDefault?: boolean;
+  isEnabled?: boolean;
+}
+
+export interface UpdateModelConfig {
+  name?: string;
+  type?: ModelType;
+  provider?: ModelProvider;
+  apiKey?: string;
+  baseUrl?: string;
+  modelName?: string;
+  temperature?: number;
+  maxTokens?: number;
+  extraConfig?: string;
+  isDefault?: boolean;
+  isEnabled?: boolean;
+}
+
+// ==================== 旧配置类型（兼容） ====================
 
 export interface AppConfig {
   language: string;

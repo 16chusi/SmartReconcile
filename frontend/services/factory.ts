@@ -1,14 +1,14 @@
-import { 
-  IAuthService, IDashboardService, IStatementService, IFileService, 
-  ITransactionService, IBillingService, ICompanyService, IReportService, 
-  IAlertService, IConfigService 
+import {
+  IAuthService, IDashboardService, IStatementService, IFileService,
+  ITransactionService, IBillingService, ICompanyService, IReportService,
+  IAlertService, IConfigService, IModelConfigService
 } from './interfaces';
 
 import * as MockServices from './mock';
 import * as ImplServices from './impl';
 
-// Configuration: Force Mock to true for now until Wails backend is ready
-const USE_MOCK = true; 
+// Configuration: Switch to real backend implementation
+const USE_MOCK = false;
 // const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true' || import.meta.env.DEV;
 
 class ServiceFactory {
@@ -50,6 +50,10 @@ class ServiceFactory {
 
   get config(): IConfigService {
     return USE_MOCK ? new MockServices.MockConfigService() : new ImplServices.ConfigServiceImpl();
+  }
+
+  get modelConfig(): IModelConfigService {
+    return USE_MOCK ? new MockServices.MockModelConfigService() : new ImplServices.ModelConfigServiceImpl();
   }
 }
 

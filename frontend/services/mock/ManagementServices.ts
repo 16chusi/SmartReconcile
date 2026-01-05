@@ -1,11 +1,11 @@
-import { 
-  ICompanyService, IReportService, IAlertService, IConfigService 
+import {
+  ICompanyService, IReportService, IAlertService
 } from '../interfaces';
-import { 
-  Company, FinancialReportItem, SystemAlert, LLMConfig, AppConfig 
+import {
+  Company, FinancialReportItem, SystemAlert
 } from '../../types';
-import { 
-  MOCK_COMPANIES, MOCK_BILLING_DATA, MOCK_TRANSACTIONS, MOCK_ALERTS 
+import {
+  MOCK_COMPANIES, MOCK_ALERTS
 } from '../../services/mockData';
 
 const SIMULATE_DELAY = 500;
@@ -13,8 +13,8 @@ const SIMULATE_DELAY = 500;
 export class MockCompanyService implements ICompanyService {
   async getCompanies(searchQuery: string = ''): Promise<Company[]> {
     await new Promise(r => setTimeout(r, SIMULATE_DELAY));
-    return MOCK_COMPANIES.filter(c => 
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    return MOCK_COMPANIES.filter(c =>
+      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (c.shortName && c.shortName.toLowerCase().includes(searchQuery.toLowerCase()))
     );
   }
@@ -50,14 +50,14 @@ export class MockReportService implements IReportService {
   async getFinancialReport(range: { startYear: number; startMonth: number; endYear: number; endMonth: number; }, searchQuery: string = ''): Promise<FinancialReportItem[]> {
     await new Promise(r => setTimeout(r, 800));
     // Simulate report generation logic similar to ReportManagement.tsx
-    const companies = MOCK_COMPANIES.filter(c => 
+    const companies = MOCK_COMPANIES.filter(c =>
         c.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
-    
+
     // Simplified logic for mock: return one row per company for the period
     return companies.map(c => {
         const opening = 5000;
-        const prepaid = 2000; 
+        const prepaid = 2000;
         const deducted = 1500;
         return {
             companyId: c.id,
@@ -93,43 +93,5 @@ export class MockAlertService implements IAlertService {
 
   async getUnreadCount(): Promise<number> {
       return MOCK_ALERTS.filter(a => a.status === 'pending').length;
-  }
-}
-
-export class MockConfigService implements IConfigService {
-  async getLLMConfig(): Promise<LLMConfig> {
-    return {
-        provider: 'openai',
-        apiKey: 'sk-mock-key',
-        baseUrl: 'https://api.openai.com/v1',
-        modelName: 'gpt-4o'
-    };
-  }
-
-  async saveLLMConfig(config: LLMConfig): Promise<void> {
-    await new Promise(r => setTimeout(r, 500));
-    console.log('[Mock] Saved LLM Config', config);
-  }
-
-  async getAppConfig(): Promise<AppConfig> {
-    return {
-        language: 'zh-CN',
-        theme: 'light',
-        notifications: true
-    };
-  }
-
-  async saveAppConfig(config: AppConfig): Promise<void> {
-    await new Promise(r => setTimeout(r, 500));
-    console.log('[Mock] Saved App Config', config);
-  }
-
-  async backupData(): Promise<Blob> {
-    return new Blob(['mock-backup-data'], { type: 'application/json' });
-  }
-
-  async clearData(): Promise<void> {
-    await new Promise(r => setTimeout(r, 1000));
-    console.log('[Mock] Data cleared');
   }
 }

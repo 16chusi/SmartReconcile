@@ -1,14 +1,4 @@
 build/bin
 node_modules
 frontend/dist
-/.idea/.gitignore
-/.idea/aws.xml
-/.idea/copilot.data.migration.agent.xml
-/.idea/copilot.data.migration.ask.xml
-/.idea/copilot.data.migration.ask2agent.xml
-/.idea/copilot.data.migration.edit.xml
-/.idea/go.imports.xml
-/.idea/MarsCodeWorkspaceAppSettings.xml
-/.idea/modules.xml
-/.idea/SmartReconcile.iml
-/.idea/vcs.xml
+/.idea

@@ -1,8 +1,8 @@
-import { 
-  ICompanyService, IReportService, IAlertService, IConfigService 
+import {
+  ICompanyService, IReportService, IAlertService
 } from '../interfaces';
-import { 
-  Company, FinancialReportItem, SystemAlert, LLMConfig, AppConfig 
+import {
+  Company, FinancialReportItem, SystemAlert
 } from '../../types';
 
 export class CompanyServiceImpl implements ICompanyService {
@@ -48,31 +48,5 @@ export class AlertServiceImpl implements IAlertService {
 
   async getUnreadCount(): Promise<number> {
     return 0;
-  }
-}
-
-export class ConfigServiceImpl implements IConfigService {
-  async getLLMConfig(): Promise<LLMConfig> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async saveLLMConfig(config: LLMConfig): Promise<void> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async getAppConfig(): Promise<AppConfig> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async saveAppConfig(config: AppConfig): Promise<void> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async backupData(): Promise<Blob> {
-    throw new Error('Wails implementation pending');
-  }
-
-  async clearData(): Promise<void> {
-    throw new Error('Wails implementation pending');
   }
 }

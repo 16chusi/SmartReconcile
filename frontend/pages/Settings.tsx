@@ -1,26 +1,19 @@
 import React, { useState } from 'react';
-import { 
-  Save, Settings as SettingsIcon, AlertCircle, 
-  Cpu, Globe, Database, ShieldCheck, Moon, Sun, Bell, Lock, CheckCircle
+import {
+  Settings as SettingsIcon,
+  Cpu, Globe, Database, ShieldCheck, Moon, Sun, Bell, Lock,
+  CheckCircle, AlertCircle
 } from 'lucide-react';
-import { LLMConfig } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import ModelsPage from '../src/pages/Settings/Models';
 
 type TabId = 'ai' | 'general' | 'data' | 'security';
 
 export const Settings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('ai');
-  const [isSaved, setIsSaved] = useState(false);
   const { changePassword } = useAuth();
 
   // -- Config States --
-  const [llmConfig, setLlmConfig] = useState<LLMConfig>({
-    provider: 'openai',
-    apiKey: '',
-    baseUrl: 'https://api.openai.com/v1',
-    modelName: 'gpt-4o'
-  });
-
   const [generalConfig, setGeneralConfig] = useState({
     language: 'zh-CN',
     theme: 'light',
@@ -30,11 +23,6 @@ export const Settings: React.FC = () => {
   // -- Password States --
   const [pwdForm, setPwdForm] = useState({ old: '', new: '', confirm: '' });
   const [pwdMsg, setPwdMsg] = useState<{type: 'success'|'error', text: string} | null>(null);
-
-  const handleSave = () => {
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
-  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +46,7 @@ export const Settings: React.FC = () => {
   };
 
   const tabs = [
-    { id: 'ai', label: 'AI 模型配置', icon: Cpu, desc: '配置 LLM 模型参数' },
+    { id: 'ai', label: 'AI 模型配置', icon: Cpu, desc: '管理所有 AI 模型' },
     { id: 'general', label: '常规设置', icon: Globe, desc: '语言与界面偏好' },
     { id: 'data', label: '数据管理', icon: Database, desc: '备份与清除数据' },
     { id: 'security', label: '账号与安全', icon: ShieldCheck, desc: '修改密码与隐私' },
@@ -67,77 +55,7 @@ export const Settings: React.FC = () => {
   const renderContent = () => {
     switch (activeTab) {
       case 'ai':
-        return (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-             <div className="flex items-center space-x-2 border-b border-gray-100 pb-4 mb-6">
-                <Cpu className="w-5 h-5 text-jianshu" />
-                <h2 className="text-lg font-bold text-gray-800">AI 模型供应商配置</h2>
-             </div>
-             
-             <div className="grid grid-cols-1 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">模型类型</label>
-                  <select 
-                    value={llmConfig.provider}
-                    onChange={(e) => setLlmConfig({...llmConfig, provider: e.target.value as any})}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jianshu outline-none"
-                  >
-                    <option value="openai">OpenAI (及兼容协议)</option>
-                    <option value="gemini">Google Gemini</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    API Key (密钥) <span className="text-jianshu">*</span>
-                  </label>
-                  <input 
-                    type="password" 
-                    value={llmConfig.apiKey}
-                    onChange={(e) => setLlmConfig({...llmConfig, apiKey: e.target.value})}
-                    placeholder="sk-..."
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jianshu outline-none font-mono"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">系统不会明文存储您的密钥</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    API Base URL (接口地址)
-                  </label>
-                  <input 
-                    type="text" 
-                    value={llmConfig.baseUrl}
-                    onChange={(e) => setLlmConfig({...llmConfig, baseUrl: e.target.value})}
-                    placeholder="https://api.openai.com/v1"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jianshu outline-none font-mono"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">如果是中转服务或本地模型(LocalAI/Ollama)，请输入对应的完整 URL</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Model Name (模型名称)
-                  </label>
-                  <input 
-                    type="text" 
-                    value={llmConfig.modelName}
-                    onChange={(e) => setLlmConfig({...llmConfig, modelName: e.target.value})}
-                    placeholder="gpt-4o"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jianshu outline-none font-mono"
-                  />
-                </div>
-             </div>
-             
-             <div className="bg-orange-50 border border-orange-100 rounded-lg p-4 flex items-start space-x-3 mt-4">
-                <AlertCircle className="w-5 h-5 text-jianshu flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-gray-700">
-                  <p className="font-medium mb-1 text-jianshu">提示</p>
-                  <p>建议使用具有视觉识别能力的模型 (如 GPT-4o, Gemini 1.5 Pro) 以获得最佳 PDF 解析效果。</p>
-                </div>
-             </div>
-          </div>
-        );
+        return <ModelsPage />;
       case 'general':
         return (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -347,22 +265,12 @@ export const Settings: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col space-y-4">
-        {/* Header with Save Button */}
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex justify-between items-center">
+        {/* Header */}
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
            <div>
               <h1 className="text-xl font-bold text-gray-800">{tabs.find(t => t.id === activeTab)?.label}</h1>
               <p className="text-sm text-gray-500">{tabs.find(t => t.id === activeTab)?.desc}</p>
            </div>
-           
-           {(activeTab === 'ai' || activeTab === 'general') && (
-             <button 
-               onClick={handleSave}
-               className={`flex items-center space-x-2 px-6 py-2 rounded-full text-white font-medium transition-all shadow-sm ${isSaved ? 'bg-green-600' : 'bg-jianshu hover:bg-jianshu-dark'}`}
-             >
-               <Save className="w-4 h-4" />
-               <span>{isSaved ? '已保存' : '保存设置'}</span>
-             </button>
-           )}
         </div>
 
         {/* Content Panel */}

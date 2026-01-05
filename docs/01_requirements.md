@@ -1,5 +1,28 @@
 # SmartReconcile AI 需求文档
 
+<details>
+<summary>📖 目录 (点击展开)</summary>
+
+## 目录
+
+- [1. 项目概述](#1-项目概述)
+- [2. 功能模块需求](#2-功能模块需求)
+  - [2.1 认证模块 (Login)](#21-认证模块-login)
+  - [2.2 工作台 (Dashboard)](#22-工作台-dashboard)
+  - [2.3 对账管理 (StatementList) - 核心功能](#23-对账管理-statementlist---核心功能)
+  - [2.4 预收停车费 (TransactionList)](#24-预收停车费-transactionlist)
+  - [2.5 实扣停车费 (Billing)](#25-实扣停车费-billing)
+  - [2.6 单据管理 (StatementFiles)](#26-单据管理-statementfiles)
+  - [2.7 公司管理 (CompanyManagement)](#27-公司管理-companymanagement)
+  - [2.8 报表管理 (Reports)](#28-报表管理-reports)
+  - [2.9 系统设置 (Settings)](#29-系统设置-settings)
+  - [2.10 帮助中心 (Help)](#210-帮助中心-help)
+- [3. 非功能性需求](#3-非功能性需求)
+
+</details>
+
+---
+
 ## 1. 项目概述
 **项目名称**: SmartReconcile AI (智能银行对账单管理系统)
 **项目描述**: 一个基于 LLM (大语言模型) 的智能对账系统，旨在自动化解析银行对账单（PDF/图片），自动提取交易明细，并按公司和月份聚合数据，实现预缴停车费与实际扣费的自动对账及财务报表生成。

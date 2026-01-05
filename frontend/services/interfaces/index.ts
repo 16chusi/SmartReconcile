@@ -1,7 +1,9 @@
-import { 
-  User, LoginCredentials, SystemAlert, StatementFile, 
+import {
+  User, LoginCredentials, SystemAlert, StatementFile,
   BankTransaction, MonthlySummary, Company, FinancialReportItem,
-  LLMConfig, AppConfig, DashboardStats, ChangePasswordParams
+  LLMConfig, AppConfig, DashboardStats, ChangePasswordParams,
+  Config, WindowConfig, LogConfig, AppSettings, UISettings, SecurityConfig, ExportConfig,
+  ModelConfig, CreateModelConfig, UpdateModelConfig, ModelType
 } from '../../types';
 
 // 1. 认证服务接口
@@ -86,10 +88,57 @@ export interface IAlertService {
 
 // 10. 系统配置服务接口 (ConfigService)
 export interface IConfigService {
+  // 完整配置操作
+  getConfig(): Promise<Config>;
+  updateConfig(updates: Partial<Config>): Promise<void>;
+  saveConfig(): Promise<void>;
+  resetConfig(): Promise<void>;
+
+  // 快捷方法
   getLLMConfig(): Promise<LLMConfig>;
+  updateLLMConfig(config: Partial<LLMConfig>): Promise<void>;
+
+  getWindowConfig(): Promise<WindowConfig>;
+  updateWindowConfig(config: Partial<WindowConfig>): Promise<void>;
+
+  getLogConfig(): Promise<LogConfig>;
+  updateLogConfig(config: Partial<LogConfig>): Promise<void>;
+
+  getAppSettings(): Promise<AppSettings>;
+  updateAppSettings(settings: Partial<AppSettings>): Promise<void>;
+
+  getUISettings(): Promise<UISettings>;
+  updateUISettings(settings: Partial<UISettings>): Promise<void>;
+
+  getSecurityConfig(): Promise<SecurityConfig>;
+  updateSecurityConfig(config: Partial<SecurityConfig>): Promise<void>;
+
+  getExportConfig(): Promise<ExportConfig>;
+  updateExportConfig(config: Partial<ExportConfig>): Promise<void>;
+
+  // 旧方法（兼容）
+  getLLMConfigOld(): Promise<LLMConfig>;
   saveLLMConfig(config: LLMConfig): Promise<void>;
   getAppConfig(): Promise<AppConfig>;
   saveAppConfig(config: AppConfig): Promise<void>;
   backupData(): Promise<Blob>;
   clearData(): Promise<void>;
+}
+
+// 11. AI 模型配置服务接口 (ModelConfigService)
+export interface IModelConfigService {
+  // 获取模型列表
+  getModels(): Promise<ModelConfig[]>;
+  getModelsByType(modelType: ModelType): Promise<ModelConfig[]>;
+  getModel(id: number): Promise<ModelConfig | null>;
+  getDefaultModel(modelType: ModelType): Promise<ModelConfig | null>;
+
+  // CRUD 操作
+  createModel(config: CreateModelConfig): Promise<ModelConfig>;
+  updateModel(id: number, updates: UpdateModelConfig): Promise<ModelConfig>;
+  deleteModel(id: number): Promise<void>;
+
+  // 模型测试与管理
+  testModel(id: number): Promise<{ success: boolean; message?: string }>;
+  setDefaultModel(id: number): Promise<void>;
 }

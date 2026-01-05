@@ -1,13 +1,26 @@
 package main
 
 import (
+	"SmartReconcile/internal/handlers"
+	"SmartReconcile/internal/models"
+	"SmartReconcile/internal/services"
+	"SmartReconcile/internal/storage"
 	"context"
 	"fmt"
 )
 
 // App struct
 type App struct {
-	ctx context.Context
+	ctx           context.Context
+	db            *storage.DatabaseManager
+	configManager *storage.ConfigManager
+
+	// Handler 层（对外暴露的方法）
+	authHandler        *handlers.AuthHandler
+	fileHandler        *handlers.FileHandler
+	companyHandler     *handlers.CompanyHandler
+	configHandler      *handlers.ConfigHandler
+	modelConfigHandler *handlers.ModelConfigHandler
 }
 
 // NewApp creates a new App application struct
@@ -19,7 +32,198 @@ func NewApp() *App {
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+
+	// 初始化配置管理器
+	configManager, err := storage.NewConfigManager()
+	if err != nil {
+		panic(fmt.Sprintf("配置管理器初始化失败: %v", err))
+	}
+	a.configManager = configManager
+
+	// 加载配置
+	if err := configManager.Load(); err != nil {
+		panic(fmt.Sprintf("配置加载失败: %v", err))
+	}
+
+	// 初始化数据库
+	db, err := storage.NewDatabaseManager()
+	if err != nil {
+		panic(fmt.Sprintf("数据库初始化失败: %v", err))
+	}
+	a.db = db
+
+	// 初始化服务
+	authService := services.NewAuthService(db)
+	fileService := services.NewFileService(db)
+	companyService := services.NewCompanyService(db)
+	modelConfigService := services.NewModelConfigService(db)
+
+	// 初始化 Handler（注入服务）
+	a.authHandler = handlers.NewAuthHandler(authService)
+	a.fileHandler = handlers.NewFileHandler(fileService)
+	a.companyHandler = handlers.NewCompanyHandler(companyService)
+	a.configHandler = handlers.NewConfigHandler(configManager)
+	a.modelConfigHandler = handlers.NewModelConfigHandler(modelConfigService)
+
+	// 初始化默认数据
+	if err := db.InitializeDefaultData(); err != nil {
+		fmt.Printf("初始化默认数据失败: %v\n", err)
+	}
 }
+
+// shutdown 关闭应用
+func (a *App) shutdown() {
+	if a.db != nil {
+		a.db.Close()
+	}
+}
+
+// ==================== 认证服务 (委托给 AuthHandler) ====================
+
+// Login 用户登录
+func (a *App) Login(username, password string) (*models.User, error) {
+	return a.authHandler.Login(username, password)
+}
+
+// GetCurrentUser 获取当前用户
+func (a *App) GetCurrentUser() (*models.User, error) {
+	return a.authHandler.GetCurrentUser()
+}
+
+// Logout 登出
+func (a *App) Logout() error {
+	return a.authHandler.Logout()
+}
+
+// ChangePassword 修改密码
+func (a *App) ChangePassword(username, oldPass, newPass string) error {
+	return a.authHandler.ChangePassword(username, oldPass, newPass)
+}
+
+// ==================== 文件服务 (委托给 FileHandler) ====================
+
+// UploadStatementFile 上传对账单文件
+func (a *App) UploadStatementFile(file []byte, originalName string) (*models.StatementFile, error) {
+	return a.fileHandler.UploadStatementFile(file, originalName)
+}
+
+// GetStatementFiles 获取文件列表
+func (a *App) GetStatementFiles(searchQuery string) ([]models.StatementFile, error) {
+	return a.fileHandler.GetStatementFiles(searchQuery)
+}
+
+// GetStatementFile 获取单个文件
+func (a *App) GetStatementFile(id uint) (*models.StatementFile, error) {
+	return a.fileHandler.GetStatementFile(id)
+}
+
+// DeleteStatementFile 删除文件
+func (a *App) DeleteStatementFile(id uint) error {
+	return a.fileHandler.DeleteStatementFile(id)
+}
+
+// ReparseFile 重新解析文件
+func (a *App) ReparseFile(id uint) (*models.StatementFile, error) {
+	return a.fileHandler.ReparseFile(id)
+}
+
+// ==================== 公司服务 (委托给 CompanyHandler) ====================
+
+// GetCompanies 获取公司列表
+func (a *App) GetCompanies(searchQuery string) ([]models.Company, error) {
+	return a.companyHandler.GetCompanies(searchQuery)
+}
+
+// GetCompany 获取单个公司
+func (a *App) GetCompany(id uint) (*models.Company, error) {
+	return a.companyHandler.GetCompany(id)
+}
+
+// CreateCompany 创建公司
+func (a *App) CreateCompany(company *models.Company) (*models.Company, error) {
+	return a.companyHandler.CreateCompany(company)
+}
+
+// UpdateCompany 更新公司
+func (a *App) UpdateCompany(id uint, updates map[string]interface{}) (*models.Company, error) {
+	return a.companyHandler.UpdateCompany(id, updates)
+}
+
+// DeleteCompany 删除公司
+func (a *App) DeleteCompany(id uint) error {
+	return a.companyHandler.DeleteCompany(id)
+}
+
+// ==================== 配置服务 (委托给 ConfigHandler) ====================
+
+// GetConfig 获取完整配置
+func (a *App) GetConfig() (*models.Config, error) {
+	return a.configHandler.GetConfig()
+}
+
+// UpdateConfig 更新配置
+func (a *App) UpdateConfig(updates map[string]interface{}) error {
+	return a.configHandler.UpdateConfig(updates)
+}
+
+// SaveConfig 保存配置
+func (a *App) SaveConfig() error {
+	return a.configHandler.SaveConfig()
+}
+
+// ResetConfig 重置为默认配置
+func (a *App) ResetConfig() error {
+	return a.configHandler.ResetConfig()
+}
+
+// ==================== AI 模型配置服务 (委托给 ModelConfigHandler) ====================
+
+// GetModels 获取用户的所有模型配置
+func (a *App) GetModels(userID uint) ([]models.ModelConfig, error) {
+	return a.modelConfigHandler.GetModels(userID)
+}
+
+// GetModel 获取单个模型配置
+func (a *App) GetModel(userID uint, id uint) (*models.ModelConfig, error) {
+	return a.modelConfigHandler.GetModel(userID, id)
+}
+
+// GetDefaultModel 获取默认模型
+func (a *App) GetDefaultModel(userID uint, modelType string) (*models.ModelConfig, error) {
+	return a.modelConfigHandler.GetDefaultModel(userID, modelType)
+}
+
+// CreateModel 创建模型配置
+func (a *App) CreateModel(userID uint, config *models.ModelConfig) (*models.ModelConfig, error) {
+	return a.modelConfigHandler.CreateModel(userID, config)
+}
+
+// UpdateModel 更新模型配置
+func (a *App) UpdateModel(userID uint, id uint, updates map[string]interface{}) (*models.ModelConfig, error) {
+	return a.modelConfigHandler.UpdateModel(userID, id, updates)
+}
+
+// DeleteModel 删除模型配置
+func (a *App) DeleteModel(userID uint, id uint) error {
+	return a.modelConfigHandler.DeleteModel(userID, id)
+}
+
+// TestModel 测试模型连接
+func (a *App) TestModel(userID uint, id uint) (bool, error) {
+	return a.modelConfigHandler.TestModel(userID, id)
+}
+
+// GetModelsByType 获取指定类型的模型
+func (a *App) GetModelsByType(userID uint, modelType string) ([]models.ModelConfig, error) {
+	return a.modelConfigHandler.GetModelsByType(userID, modelType)
+}
+
+// SetDefaultModel 设置默认模型
+func (a *App) SetDefaultModel(userID uint, id uint) error {
+	return a.modelConfigHandler.SetDefaultModel(userID, id)
+}
+
+// ==================== 示例方法（保留） ====================
 
 // Greet returns a greeting for the given name
 func (a *App) Greet(name string) string {

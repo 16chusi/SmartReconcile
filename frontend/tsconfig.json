@@ -18,11 +18,25 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"]
+    }
   },
   "include": [
-    "./**/*.ts",
-    "./**/*.tsx"
+    "src/**/*",
+    "components/**/*",
+    "pages/**/*",
+    "services/**/*",
+    "contexts/**/*",
+    "*.tsx",
+    "types.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "vite.config.ts"
   ],
   "references": [
     {
