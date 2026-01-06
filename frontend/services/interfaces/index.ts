@@ -32,7 +32,7 @@ export interface IStatementService {
 export interface IStatementFileService {
   // 文件管理
   uploadFile(file: File): Promise<StatementFile>;
-  getFiles(searchQuery?: string): Promise<StatementFile[]>;
+  getFiles(searchQuery?: string, startDate?: string, endDate?: string): Promise<StatementFile[]>;
   getFileById(id: number): Promise<StatementFile | null>;
   deleteFile(id: number): Promise<void>;
   reparseFile(id: number): Promise<StatementFile>;

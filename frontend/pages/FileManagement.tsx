@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useContext } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Card,
@@ -15,15 +15,14 @@ import {
   Chip,
   TextField,
   InputAdornment,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Alert,
   Stack,
   Tooltip,
   LinearProgress,
-  Badge,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
 import {
   Upload as UploadIcon,
@@ -31,7 +30,6 @@ import {
   Refresh as RefreshIcon,
   Search as SearchIcon,
   Visibility as VisibilityIcon,
-  Download as DownloadIcon,
   Warning as WarningIcon,
   CheckCircle as CheckCircleIcon,
   HourglassEmpty as HourglassIcon,
@@ -40,6 +38,7 @@ import {
 import { services } from '../services/factory';
 import { StatementFile } from '../types';
 import { AppRoute } from '../types';
+import { ShowMessageDialog } from '../wailsjs/go/main/App';
 
 interface FileManagementProps {
   onNavigate?: (route: AppRoute, data?: any) => void;
@@ -49,10 +48,8 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
   const [files, setFiles] = useState<StatementFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; file: StatementFile | null }>({
-    open: false,
-    file: null,
-  });
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [uploadDialog, setUploadDialog] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -64,14 +61,14 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
     setLoading(true);
     setError(null);
     try {
-      const result = await services.statementFile.getFiles(searchQuery);
+      const result = await services.statementFile.getFiles(searchQuery, startDate, endDate);
       setFiles(result);
     } catch (err) {
       setError(`加载文件列表失败: ${err}`);
     } finally {
       setLoading(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, startDate, endDate]);
 
   // 防抖搜索
   useEffect(() => {
@@ -148,17 +145,31 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
   };
 
   // 处理删除
-  const handleDelete = async () => {
-    if (!deleteDialog.file) return;
+  const handleDelete = async (file: StatementFile) => {
+    // 使用 Wails 原生对话框确认
+    const result = await ShowMessageDialog(
+      "确认删除",
+      `确定要删除文件 "${file.originalName}" 吗？\n\n注意：此操作将同时删除相关的交易记录，且无法恢复！`,
+      "question"
+    );
 
-    try {
-      await services.statementFile.deleteFile(deleteDialog.file.id);
-      setSuccess(`文件已删除: ${deleteDialog.file.originalName}`);
-      setDeleteDialog({ open: false, file: null });
-      loadFiles();
-    } catch (err) {
-      setError(`删除失败: ${err}`);
-      setDeleteDialog({ open: false, file: null });
+    // 用户点击"确定"才会继续
+    // 兼容不同系统的返回值
+    const confirmValues = ["确定", "OK", "Yes", "是"];
+    const cancelValues = ["取消", "Cancel", "No", "否", ""];
+
+    if (!result || cancelValues.includes(result)) {
+      return; // 用户取消
+    }
+
+    if (confirmValues.includes(result)) {
+      try {
+        await services.statementFile.deleteFile(file.id);
+        setSuccess(`文件已删除: ${file.originalName}`);
+        loadFiles();
+      } catch (err) {
+        setError(`删除失败: ${err}`);
+      }
     }
   };
 
@@ -267,19 +278,52 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
 
       {/* 搜索栏 */}
       <Card sx={{ mb: 2, p: 2 }}>
-        <TextField
-          fullWidth
-          placeholder="搜索文件名、MD5、账户名称..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-          }}
-        />
+        <Stack direction="row" spacing={2} alignItems="center">
+          <TextField
+            sx={{ flex: 2 }}
+            label="文件名"
+            placeholder="搜索文件名..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            }}
+            size="small"
+          />
+          <TextField
+            sx={{ flex: 1 }}
+            label="开始日期"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+            size="small"
+          />
+          <TextField
+            sx={{ flex: 1 }}
+            label="结束日期"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+            size="small"
+          />
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setSearchQuery('');
+              setStartDate('');
+              setEndDate('');
+            }}
+            size="small"
+          >
+            重置
+          </Button>
+        </Stack>
       </Card>
 
       {/* 文件列表表格 */}
@@ -288,13 +332,13 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
           <Table stickyHeader>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>状态</TableCell>
                 <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>文件名</TableCell>
                 <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>账户信息</TableCell>
                 <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>期间</TableCell>
                 <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>汇总</TableCell>
                 <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>大小</TableCell>
                 <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>上传时间</TableCell>
+                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>状态</TableCell>
                 <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>操作</TableCell>
               </TableRow>
             </TableHead>
@@ -322,14 +366,6 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
                       hover
                       sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
                     >
-                      <TableCell>
-                        <Chip
-                          icon={statusConfig.icon}
-                          label={statusConfig.label}
-                          color={statusConfig.color}
-                          size="small"
-                        />
-                      </TableCell>
                       <TableCell>
                         <Box>
                           <Typography variant="body2" fontWeight="medium">
@@ -385,6 +421,14 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
                       <TableCell>{formatFileSize(file.fileSize || 0)}</TableCell>
                       <TableCell>{formatDate(file.createdAt)}</TableCell>
                       <TableCell>
+                        <Chip
+                          icon={statusConfig.icon}
+                          label={statusConfig.label}
+                          color={statusConfig.color}
+                          size="small"
+                        />
+                      </TableCell>
+                      <TableCell>
                         <Stack direction="row" spacing={1}>
                           {file.status === 'completed' && (
                             <>
@@ -423,7 +467,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
                             <IconButton
                               size="small"
                               color="error"
-                              onClick={() => setDeleteDialog({ open: true, file })}
+                              onClick={() => handleDelete(file)}
                             >
                               <DeleteIcon />
                             </IconButton>
@@ -494,26 +538,6 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
         </DialogActions>
       </Dialog>
 
-      {/* 删除确认对话框 */}
-      <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, file: null })}>
-        <DialogTitle>确认删除</DialogTitle>
-        <DialogContent>
-          <Typography>
-            确定要删除文件 <strong>{deleteDialog.file?.originalName}</strong> 吗？
-          </Typography>
-          <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }}>
-            注意：此操作将同时删除相关的交易记录，且无法恢复！
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeleteDialog({ open: false, file: null })}>
-            取消
-          </Button>
-          <Button onClick={handleDelete} color="error" variant="contained">
-            删除
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Box>
   );
 };

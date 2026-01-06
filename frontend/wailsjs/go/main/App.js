@@ -70,8 +70,8 @@ export function GetStatementFileContent(arg1) {
   return window['go']['main']['App']['GetStatementFileContent'](arg1);
 }
 
-export function GetStatementFiles(arg1) {
-  return window['go']['main']['App']['GetStatementFiles'](arg1);
+export function GetStatementFiles(arg1, arg2, arg3) {
+  return window['go']['main']['App']['GetStatementFiles'](arg1, arg2, arg3);
 }
 
 export function GetStatementSummary(arg1) {
@@ -108,6 +108,10 @@ export function SaveConfig() {
 
 export function SetDefaultModel(arg1, arg2) {
   return window['go']['main']['App']['SetDefaultModel'](arg1, arg2);
+}
+
+export function ShowMessageDialog(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ShowMessageDialog'](arg1, arg2, arg3);
 }
 
 export function TestModel(arg1, arg2) {

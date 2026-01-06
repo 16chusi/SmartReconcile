@@ -215,8 +215,8 @@ func (a *App) UploadStatementFile(file []byte, originalName string) (*models.Sta
 }
 
 // GetStatementFiles 获取对账单文件列表
-func (a *App) GetStatementFiles(searchQuery string) ([]models.StatementFile, error) {
-	return a.statementHandler.GetFiles(1, searchQuery)
+func (a *App) GetStatementFiles(searchQuery string, startDate string, endDate string) ([]models.StatementFile, error) {
+	return a.statementHandler.GetFiles(1, searchQuery, startDate, endDate)
 }
 
 // GetStatementFile 获取单个对账单文件
@@ -251,14 +251,7 @@ func (a *App) ValidateStatementFile(id uint) (*services.ValidationResult, error)
 
 // GetStatementFileContent 获取对账单文件内容（用于PDF预览）
 func (a *App) GetStatementFileContent(id uint) ([]byte, error) {
-	fmt.Printf("[App.GetStatementFileContent] 被调用，id=%d\n", id)
-	result, err := a.statementHandler.GetFileContent(id, 1)
-	if err != nil {
-		fmt.Printf("[App.GetStatementFileContent] ❌ 返回错误: %v\n", err)
-	} else {
-		fmt.Printf("[App.GetStatementFileContent] ✅ 返回数据，大小: %d 字节\n", len(result))
-	}
-	return result, err
+	return a.statementHandler.GetFileContent(id, 1)
 }
 
 // ==================== PDF 导出服务 ====================
@@ -266,23 +259,17 @@ func (a *App) GetStatementFileContent(id uint) ([]byte, error) {
 // ExportStatementFile 导出对账单 PDF 文件
 // 使用 Wails 的 SaveFileDialog 让用户选择保存位置
 func (a *App) ExportStatementFile(fileID uint) (string, error) {
-	fmt.Printf("[ExportStatementFile] 开始导出文件，ID: %d\n", fileID)
-
 	// 1. 获取文件信息
 	file, err := a.statementHandler.GetFile(fileID, 1)
 	if err != nil {
-		fmt.Printf("[ExportStatementFile] ❌ 获取文件信息失败: %v\n", err)
 		return "", fmt.Errorf("获取文件信息失败: %v", err)
 	}
 
 	// 2. 获取文件内容
 	content, err := a.statementHandler.GetFileContent(fileID, 1)
 	if err != nil {
-		fmt.Printf("[ExportStatementFile] ❌ 获取文件内容失败: %v\n", err)
 		return "", fmt.Errorf("获取文件内容失败: %v", err)
 	}
-
-	fmt.Printf("[ExportStatementFile] ✅ 成功读取文件内容，大小: %d 字节\n", len(content))
 
 	// 3. 弹出保存文件对话框
 	savePath, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
@@ -301,26 +288,48 @@ func (a *App) ExportStatementFile(fileID uint) (string, error) {
 		},
 	})
 	if err != nil {
-		fmt.Printf("[ExportStatementFile] ❌ 保存对话框错误: %v\n", err)
 		return "", fmt.Errorf("保存对话框错误: %v", err)
 	}
 
 	if savePath == "" {
-		fmt.Printf("[ExportStatementFile] ⚠️ 用户取消了保存\n")
 		return "", nil // 用户取消
 	}
-
-	fmt.Printf("[ExportStatementFile] 📁 用户选择保存路径: %s\n", savePath)
 
 	// 4. 保存文件到指定路径
 	err = os.WriteFile(savePath, content, 0644)
 	if err != nil {
-		fmt.Printf("[ExportStatementFile] ❌ 写入文件失败: %v\n", err)
 		return "", fmt.Errorf("写入文件失败: %v", err)
 	}
 
-	fmt.Printf("[ExportStatementFile] ✅ 文件保存成功: %s\n", savePath)
 	return savePath, nil
+}
+
+// ==================== 对话框服务 ====================
+
+// ShowMessageDialog 显示消息对话框
+// 返回用户选择的按钮文本
+func (a *App) ShowMessageDialog(title string, message string, dialogType string) (string, error) {
+	// dialogType: "info", "warning", "error", "question"
+	// 使用 Wails 原生对话框
+
+	var wailsType runtime.DialogType
+
+	switch dialogType {
+	case "warning":
+		wailsType = runtime.WarningDialog
+	case "question":
+		wailsType = runtime.QuestionDialog
+	case "error":
+		wailsType = runtime.ErrorDialog
+	default: // "info"
+		wailsType = runtime.InfoDialog
+	}
+
+	return runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
+		Title:   title,
+		Message: message,
+		Type:    wailsType,
+	})
 }
 
 // ==================== 示例方法（保留） ====================

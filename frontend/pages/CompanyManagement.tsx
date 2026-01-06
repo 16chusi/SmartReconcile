@@ -6,6 +6,7 @@ import {
 import { services } from '../services/factory';
 import { Company } from '../types';
 import { Drawer } from '../components/ui/Drawer';
+import { ShowMessageDialog } from '../wailsjs/go/main/App';
 
 export const CompanyManagement: React.FC = () => {
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -44,7 +45,7 @@ export const CompanyManagement: React.FC = () => {
       setCompanies(data);
     } catch (error) {
       console.error('加载公司列表失败:', error);
-      alert('加载失败: ' + error);
+      await ShowMessageDialog('错误', `加载失败: ${error}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -70,7 +71,7 @@ export const CompanyManagement: React.FC = () => {
 
   const handleSave = async () => {
     if (!formData.name) {
-      alert('请输入公司名称');
+      await ShowMessageDialog('提示', '请输入公司名称', 'info');
       return;
     }
 
@@ -89,12 +90,16 @@ export const CompanyManagement: React.FC = () => {
       setIsDrawerOpen(false);
     } catch (error) {
       console.error('保存失败:', error);
-      alert('保存失败: ' + error);
+      await ShowMessageDialog('错误', `保存失败: ${error}`, 'error');
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('确定要删除该公司吗？')) {
+    const result = await ShowMessageDialog('确认删除', '确定要删除该公司吗？', 'question');
+    const confirmValues = ["确定", "OK", "Yes", "是"];
+    const cancelValues = ["取消", "Cancel", "No", "否", ""];
+
+    if (!result || cancelValues.includes(result)) {
       return;
     }
 
@@ -103,7 +108,7 @@ export const CompanyManagement: React.FC = () => {
       setCompanies(companies.filter(c => c.id !== id));
     } catch (error) {
       console.error('删除失败:', error);
-      alert('删除失败: ' + error);
+      await ShowMessageDialog('错误', `删除失败: ${error}`, 'error');
     }
   };
 

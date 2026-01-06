@@ -5,6 +5,7 @@ import type { ModelConfig, CreateModelConfig, UpdateModelConfig, ModelType } fro
 import { ModelDrawer } from './components/ModelDrawer';
 import { ModelCard } from './components/ModelCard';
 import { ModelGroup } from './components/ModelGroup';
+import { ShowMessageDialog } from '@/wailsjs/go/main/App';
 
 export const ModelsPage: React.FC = () => {
   const [models, setModels] = useState<ModelConfig[]>([]);
@@ -74,13 +75,19 @@ export const ModelsPage: React.FC = () => {
 
   // 删除模型
   const handleDelete = async (id: number) => {
-    if (!confirm('确定要删除这个模型吗？')) return;
+    const result = await ShowMessageDialog('确认删除', '确定要删除这个模型吗？', 'question');
+    const confirmValues = ["确定", "OK", "Yes", "是"];
+    const cancelValues = ["取消", "Cancel", "No", "否", ""];
+
+    if (!result || cancelValues.includes(result)) {
+      return;
+    }
 
     try {
       await services.modelConfig.deleteModel(id);
       setModels(prev => prev.filter(m => m.id !== id));
     } catch (error) {
-      alert('删除失败: ' + error);
+      await ShowMessageDialog('错误', `删除失败: ${error}`, 'error');
     }
   };
 
@@ -117,7 +124,7 @@ export const ModelsPage: React.FC = () => {
 
         // 显示成功提示
         const message = result.message || '模型连接正常';
-        alert(`✅ 测试通过!\n\n${message}\n\n模型: ${model.name}\n提供商: ${model.provider}\n类型: ${model.type}`);
+        await ShowMessageDialog('测试通过', `✅ 测试通过!\n\n${message}\n\n模型: ${model.name}\n提供商: ${model.provider}\n类型: ${model.type}`, 'info');
       } else {
         // 测试失败
         console.log(`[ModelTest] ❌ 测试失败:`, result.message);
@@ -127,7 +134,7 @@ export const ModelsPage: React.FC = () => {
 
         // 显示失败提示
         const message = result.message || '模型连接失败';
-        alert(`❌ 测试失败!\n\n${message}\n\n请检查:\n1. API Key 是否正确\n2. Base URL 是否可访问\n3. 模型名称是否正确\n4. 网络连接是否正常`);
+        await ShowMessageDialog('测试失败', `❌ 测试失败!\n\n${message}\n\n请检查:\n1. API Key 是否正确\n2. Base URL 是否可访问\n3. 模型名称是否正确\n4. 网络连接是否正常`, 'error');
       }
     } catch (error) {
       // 出错
@@ -136,7 +143,7 @@ export const ModelsPage: React.FC = () => {
         m.id === id ? { ...m, testPassed: false, isTesting: false } : m
       ));
 
-      alert(`⚠️ 测试出错!\n\n${error}\n\n请检查控制台日志获取详细信息`);
+      await ShowMessageDialog('测试出错', `⚠️ 测试出错!\n\n${error}\n\n请检查控制台日志获取详细信息`, 'warning');
     }
   };
 
@@ -154,7 +161,7 @@ export const ModelsPage: React.FC = () => {
         })));
       }
     } catch (error) {
-      alert('设置默认模型失败: ' + error);
+      await ShowMessageDialog('错误', `设置默认模型失败: ${error}`, 'error');
     }
   };
 

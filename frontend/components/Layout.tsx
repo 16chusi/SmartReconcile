@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { 
-  LayoutDashboard, FileText, Settings as SettingsIcon, CreditCard, 
+import {
+  LayoutDashboard, FileText, Settings as SettingsIcon, CreditCard,
   Menu, Bell, User, FileInput, ChevronLeft, ChevronRight, Building2, ClipboardList, X, LogOut, HelpCircle,
   PieChart
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useHelp } from '../contexts/HelpContext';
 import { useAlert } from '../contexts/AlertContext';
 import { HelpDrawer } from './HelpDrawer';
+import { ShowMessageDialog } from '../wailsjs/go/main/App';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -53,8 +54,16 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentRoute, onNaviga
     setIsMobileMenuOpen(false);
   };
 
-  const handleLogout = () => {
-    if(window.confirm('确定要退出登录吗？')) {
+  const handleLogout = async () => {
+    const result = await ShowMessageDialog('确认退出', '确定要退出登录吗？', 'question');
+    const confirmValues = ["确定", "OK", "Yes", "是"];
+    const cancelValues = ["取消", "Cancel", "No", "否", ""];
+
+    if (!result || cancelValues.includes(result)) {
+      return;
+    }
+
+    if (confirmValues.includes(result)) {
       logout();
     }
   };

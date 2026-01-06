@@ -37,7 +37,7 @@ export function GetStatementFile(arg1:number):Promise<models.StatementFile>;
 
 export function GetStatementFileContent(arg1:number):Promise<Array<number>>;
 
-export function GetStatementFiles(arg1:string):Promise<Array<models.StatementFile>>;
+export function GetStatementFiles(arg1:string,arg2:string,arg3:string):Promise<Array<models.StatementFile>>;
 
 export function GetStatementSummary(arg1:number):Promise<Record<string, any>>;
 
@@ -56,6 +56,8 @@ export function ResetConfig():Promise<void>;
 export function SaveConfig():Promise<void>;
 
 export function SetDefaultModel(arg1:number,arg2:number):Promise<void>;
+
+export function ShowMessageDialog(arg1:string,arg2:string,arg3:string):Promise<string>;
 
 export function TestModel(arg1:number,arg2:number):Promise<boolean>;
 

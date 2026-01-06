@@ -234,13 +234,21 @@ func (s *FileService) GetFileByID(userID uint, id uint) (*models.StatementFile, 
 	return &file, nil
 }
 
-// GetFiles 获取文件列表（带搜索）
-func (s *FileService) GetFiles(userID uint, searchQuery string) ([]models.StatementFile, error) {
+// GetFiles 获取文件列表（带搜索和日期范围）
+func (s *FileService) GetFiles(userID uint, searchQuery string, startDate string, endDate string) ([]models.StatementFile, error) {
 	query := s.db.DB.Where("user_id = ?", userID).Order("created_at DESC")
 
+	// 文件名搜索（只保留文件名搜索）
 	if searchQuery != "" {
-		query = query.Where("original_name LIKE ? OR account_name LIKE ? OR account_no LIKE ?",
-			"%"+searchQuery+"%", "%"+searchQuery+"%", "%"+searchQuery+"%")
+		query = query.Where("original_name LIKE ?", "%"+searchQuery+"%")
+	}
+
+	// 日期范围筛选（基于创建时间）
+	if startDate != "" {
+		query = query.Where("created_at >= ?", startDate+" 00:00:00")
+	}
+	if endDate != "" {
+		query = query.Where("created_at <= ?", endDate+" 23:59:59")
 	}
 
 	var files []models.StatementFile

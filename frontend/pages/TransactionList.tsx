@@ -34,6 +34,7 @@ import {
 } from '@mui/icons-material';
 import { services } from '../services/factory';
 import { BankTransaction, StatementFile, TransactionFilters } from '../types';
+import { ShowMessageDialog } from '../wailsjs/go/main/App';
 
 interface TransactionListProps {
   fileId?: number;
@@ -122,7 +123,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ fileId: propFi
   // 导出交易记录
   const handleExport = async () => {
     // 这里可以实现导出功能
-    alert('导出功能待实现');
+    await ShowMessageDialog('提示', '导出功能待实现', 'info');
   };
 
   // 格式化金额

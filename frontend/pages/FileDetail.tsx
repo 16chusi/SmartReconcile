@@ -28,7 +28,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { services } from '../services/factory';
 import { StatementFile, BankTransaction } from '../types';
-import { ExportStatementFile } from '../wailsjs/go/main/App';
+import { ExportStatementFile, ShowMessageDialog } from '../wailsjs/go/main/App';
 
 interface FileDetailProps {
   fileId: number;
@@ -93,9 +93,7 @@ export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
 
   // 专门用于PDF预览的useEffect，只在切换到PDF标签时触发一次
   useEffect(() => {
-    console.log('useEffect triggered:', { tabValue, hasFile: !!file, pdfLoaded: pdfLoadedRef.current });
     if (tabValue === 1 && file && !pdfLoadedRef.current) {
-      console.log('Triggering loadPdf...');
       pdfLoadedRef.current = true; // 标记为已加载，防止重复调用
       loadPdf();
     }
@@ -113,10 +111,8 @@ export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
     }
     setPdfUrl(null);
     try {
-      console.log('[loadFileData] 开始加载文件详情，fileId:', fileId);
       // 加载文件详情
       const fileData = await services.statementFile.getFileById(fileId);
-      console.log('[loadFileData] 文件数据:', fileData);
       setFile(fileData);
 
       // 加载全部交易记录，按记账日期排序
@@ -126,11 +122,9 @@ export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
         sortBy: 'booking_date',
         sortOrder: 'asc', // 按记账日期从小到大排序
       });
-      console.log('[loadFileData] 交易记录数:', result.transactions.length);
       setTransactions(result.transactions);
     } catch (err) {
       setError(`加载数据失败: ${err}`);
-      console.error('加载文件详情失败:', err);
     } finally {
       setLoading(false);
     }
@@ -150,7 +144,6 @@ export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
     // 直接设置 URL，让 <embed> 标签处理
     // 这个 URL 会被 Wails 的 PDFMiddleware 拦截并返回 PDF 内容
     const pdfUrl = `/api/pdf/${fileId}`;
-    console.log('=== PDF 预览 URL:', pdfUrl);
 
     // 清理旧的 blob URL
     if (pdfUrlRef.current && pdfUrlRef.current.startsWith('blob:')) {
@@ -166,31 +159,22 @@ export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
 
   const handleDownloadOriginal = async () => {
     if (!file) {
-      alert('请先选择文件');
+      await ShowMessageDialog('错误', '请先选择文件', 'error');
       return;
     }
 
     try {
-      console.log('=== 开始导出 PDF 文件 ===');
-      console.log('fileId:', fileId);
-      console.log('file:', file);
-
       // 使用 Wails 的 SaveFileDialog
-      console.log('调用 ExportStatementFile...');
       const savePath = await ExportStatementFile(fileId);
 
       if (savePath) {
-        console.log('✅ 文件保存成功:', savePath);
-        alert(`文件已保存到:\n${savePath}`);
-      } else {
-        console.log('⚠️ 用户取消了保存');
-        // 用户取消，不显示错误
+        await ShowMessageDialog('成功', `文件已保存到:\n${savePath}`, 'info');
       }
+      // 用户取消时不显示提示
 
     } catch (err) {
-      console.error('导出失败:', err);
       const errorMsg = err instanceof Error ? err.message : String(err);
-      alert(`导出失败: ${errorMsg}\n\n提示: 请确保应用已启动且文件存在`);
+      await ShowMessageDialog('错误', `导出失败: ${errorMsg}\n\n提示: 请确保应用已启动且文件存在`, 'error');
     }
   };
 
@@ -535,16 +519,11 @@ export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
                   height="100%"
                   style={{ border: "none", display: "block" }}
                   title="PDF Preview"
-                  onLoad={() => console.log('PDF预览加载成功')}
-                  onError={(e) => {
-                    console.error('PDF预览加载失败:', e);
-                    alert('PDF预览失败，请使用下载或在新窗口打开方式');
+                  onError={async (e) => {
+                    await ShowMessageDialog('错误', 'PDF预览失败，请使用下载功能', 'error');
                   }}
                 />
               </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                调试信息: URL={pdfUrl?.substring(0, 30)}... (长度: {pdfUrl?.length || 0})
-              </Typography>
             </CardContent>
           </Card>
         )}

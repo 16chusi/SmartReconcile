@@ -27,9 +27,9 @@ func (h *FileHandler) UploadStatementFile(file []byte, originalName string) (*mo
 }
 
 // GetStatementFiles 获取文件列表
-func (h *FileHandler) GetStatementFiles(searchQuery string) ([]models.StatementFile, error) {
+func (h *FileHandler) GetStatementFiles(searchQuery string, startDate string, endDate string) ([]models.StatementFile, error) {
 	userID := uint(1)
-	return h.fileService.GetFiles(userID, searchQuery)
+	return h.fileService.GetFiles(userID, searchQuery, startDate, endDate)
 }
 
 // GetStatementFile 获取单个文件（带交易记录）

@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { 
-  Download, Plus, Search, FileSpreadsheet, Loader2, Save, 
+import {
+  Download, Plus, Search, FileSpreadsheet, Loader2, Save,
   Calendar, DollarSign, User, AlertCircle, Building2, Check
 } from 'lucide-react';
 import { MOCK_BILLING_DATA, MOCK_COMPANIES } from '../services/mockData';
 import { Drawer } from '../components/ui/Drawer';
 import { MonthlySummary, Company } from '../types';
+import { ShowMessageDialog } from '../wailsjs/go/main/App';
 
 export const Billing: React.FC = () => {
   const [data, setData] = useState<MonthlySummary[]>(MOCK_BILLING_DATA);
@@ -64,15 +65,15 @@ export const Billing: React.FC = () => {
     }
   };
 
-  const handleConfirmImport = () => {
+  const handleConfirmImport = async () => {
     setIsImportOpen(false);
     setUploadStep('upload');
-    alert("消费单据导入成功，未知公司已自动创建并更新至列表");
+    await ShowMessageDialog('导入成功', '消费单据导入成功，未知公司已自动创建并更新至列表', 'info');
   };
 
-  const handleSaveManualEntry = () => {
+  const handleSaveManualEntry = async () => {
     if (!manualForm.payer || !manualForm.amount || !manualForm.date) {
-      alert("请填写必填项");
+      await ShowMessageDialog('提示', '请填写必填项', 'warning');
       return;
     }
 
@@ -85,10 +86,10 @@ export const Billing: React.FC = () => {
         createdAt: new Date().toISOString().split('T')[0]
       };
       setCompanies([...companies, newCompany]);
-      alert(`新公司 "${manualForm.payer}" 已自动创建`);
+      await ShowMessageDialog('提示', `新公司 "${manualForm.payer}" 已自动创建`, 'info');
     }
 
-    alert("新增记录已保存");
+    await ShowMessageDialog('保存成功', '新增记录已保存', 'info');
     setIsManualEntryOpen(false);
     // Reset form
     setManualForm({
