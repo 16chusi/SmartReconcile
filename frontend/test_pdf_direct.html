@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PDF 直接测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 4px; }
+        .log { background: #f5f5f5; padding: 10px; margin: 5px 0; font-family: monospace; font-size: 11px; white-space: pre-wrap; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .info { color: blue; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .status.ok { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.warn { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <h1>🔍 PDF 预览问题诊断工具</h1>
+
+    <div class="section">
+        <h3>步骤 1: 检查 Wails 运行时</h3>
+        <button onclick="checkWailsRuntime()">检查 Wails 运行时</button>
+        <div id="step1"></div>
+    </div>
+
+    <div class="section">
+        <h3>步骤 2: 测试文件列表</h3>
+        <button onclick="getFiles()">获取所有文件</button>
+        <div id="step2"></div>
+    </div>
+
+    <div class="section">
+        <h3>步骤 3: 测试 PDF 内容读取 (File ID 5)</h3>
+        <button onclick="getPDFContent(5)">读取 File ID 5</button>
+        <div id="step3"></div>
+    </div>
+
+    <div class="section">
+        <h3>步骤 4: 测试 PDF 预览</h3>
+        <button onclick="previewPDF(5)">预览 File ID 5</button>
+        <div id="step4"></div>
+    </div>
+
+    <div class="section">
+        <h3>📋 诊断日志</h3>
+        <div id="logs"></div>
+    </div>
+
+    <script type="module">
+        let GetStatementFileContent, GetStatementFiles;
+
+        function log(message, type = 'info', target = 'logs') {
+            const time = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.className = 'log';
+
+            let prefix = '';
+            if (type === 'success') prefix = '✅';
+            if (type === 'error') prefix = '❌';
+            if (type === 'warn') prefix = '⚠️';
+            if (type === 'info') prefix = 'ℹ️';
+
+            div.textContent = `[${time}] ${prefix} ${message}`;
+            div.style.color = type === 'success' ? 'green' : type === 'error' ? 'red' : type === 'warn' ? 'orange' : 'black';
+
+            document.getElementById(target).appendChild(div);
+            console.log(message);
+        }
+
+        function showStatus(elementId, message, type) {
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.textContent = message;
+            document.getElementById(elementId).innerHTML = '';
+            document.getElementById(elementId).appendChild(div);
+        }
+
+        async function importWails() {
+            try {
+                const module = await import('./wailsjs/go/main/App.js');
+                GetStatementFileContent = module.GetStatementFileContent;
+                GetStatementFiles = module.GetStatementFiles;
+                return true;
+            } catch (error) {
+                log(`导入 Wails 绑定失败: ${error}`, 'error');
+                return false;
+            }
+        }
+
+        window.checkWailsRuntime = async function() {
+            log('=== 检查 Wails 运行时 ===', 'info', 'step1');
+
+            // 检查 window.go
+            if (typeof window.go === 'undefined') {
+                showStatus('step1', '❌ window.go 未定义 - Wails 应用未运行', 'error');
+                log('window.go 未定义', 'error', 'step1');
+                return false;
+            }
+            log('✅ window.go 已定义', 'success', 'step1');
+
+            // 检查 window.go.main
+            if (typeof window.go.main === 'undefined') {
+                showStatus('step1', '❌ window.go.main 未定义', 'error');
+                log('window.go.main 未定义', 'error', 'step1');
+                return false;
+            }
+            log('✅ window.go.main 已定义', 'success', 'step1');
+
+            // 检查 window.go.main.App
+            if (typeof window.go.main.App === 'undefined') {
+                showStatus('step1', '❌ window.go.main.App 未定义', 'error');
+                log('window.go.main.App 未定义', 'error', 'step1');
+                return false;
+            }
+            log('✅ window.go.main.App 已定义', 'success', 'step1');
+
+            // 尝试导入绑定
+            const imported = await importWails();
+            if (imported) {
+                showStatus('step1', '✅ Wails 运行时连接正常', 'success');
+                log('Wails 绑定导入成功', 'success', 'step1');
+                return true;
+            } else {
+                showStatus('step1', '❌ Wails 绑定导入失败', 'error');
+                return false;
+            }
+        };
+
+        window.getFiles = async function() {
+            log('=== 获取文件列表 ===', 'info', 'step2');
+
+            if (!GetStatementFiles) {
+                showStatus('step2', '❌ 请先检查 Wails 运行时', 'warn');
+                return;
+            }
+
+            try {
+                log('调用 GetStatementFiles("")...', 'info', 'step2');
+                const files = await GetStatementFiles('');
+
+                log(`返回 ${files.length} 个文件`, 'success', 'step2');
+                log(`文件详情: ${JSON.stringify(files, null, 2)}`, 'info', 'step2');
+
+                if (files.length === 0) {
+                    showStatus('step2', '⚠️ 数据库中没有文件', 'warn');
+                } else {
+                    const list = files.map(f => `ID ${f.id}: ${f.originalName} (${f.status})`).join('\n');
+                    showStatus('step2', `✅ 找到 ${files.length} 个文件:\n${list}`, 'success');
+                }
+            } catch (error) {
+                showStatus('step2', `❌ 获取文件列表失败: ${error}`, 'error');
+                log(`错误详情: ${error}`, 'error', 'step2');
+            }
+        };
+
+        window.getPDFContent = async function(fileId) {
+            log(`=== 读取 PDF 内容 (File ID: ${fileId}) ===`, 'info', 'step3');
+
+            if (!GetStatementFileContent) {
+                showStatus('step3', '❌ 请先检查 Wails 运行时', 'warn');
+                return;
+            }
+
+            try {
+                log(`调用 GetStatementFileContent(${fileId})...`, 'info', 'step3');
+                const result = await GetStatementFileContent(fileId);
+
+                log(`返回类型: ${typeof result}`, 'info', 'step3');
+                log(`构造函数: ${result?.constructor?.name}`, 'info', 'step3');
+                log(`数据长度: ${result?.length}`, 'info', 'step3');
+
+                if (!result || result.length === 0) {
+                    showStatus('step3', `❌ 文件 ${fileId} 返回空数据`, 'error');
+                    log('返回数据为空！', 'error', 'step3');
+                    return;
+                }
+
+                // 检查前几个字节
+                const first4 = String.fromCharCode(...result.slice(0, 4));
+                log(`前4字节: ${first4}`, 'info', 'step3');
+
+                if (first4 === '%PDF') {
+                    showStatus('step3', `✅ 成功读取 PDF 文件 (${fileId}) - ${result.length} 字节`, 'success');
+                    log('✅ 这是一个有效的 PDF 文件', 'success', 'step3');
+                } else {
+                    showStatus('step3', `⚠️ 数据可能不是 PDF 格式`, 'warn');
+                    log('⚠️ 前4字节不是 %PDF', 'warn', 'step3');
+                }
+
+            } catch (error) {
+                showStatus('step3', `❌ 读取失败: ${error}`, 'error');
+                log(`错误详情: ${error}`, 'error', 'step3');
+            }
+        };
+
+        window.previewPDF = async function(fileId) {
+            log(`=== 预览 PDF (File ID: ${fileId}) ===`, 'info', 'step4');
+
+            if (!GetStatementFileContent) {
+                showStatus('step4', '❌ 请先检查 Wails 运行时', 'warn');
+                return;
+            }
+
+            try {
+                log('正在读取文件内容...', 'info', 'step4');
+                const result = await GetStatementFileContent(fileId);
+
+                if (!result || result.length === 0) {
+                    showStatus('step4', `❌ 文件内容为空`, 'error');
+                    log('文件内容为空，无法预览', 'error', 'step4');
+                    return;
+                }
+
+                log('正在创建 Blob 对象...', 'info', 'step4');
+                const uint8Array = new Uint8Array(result);
+                const blob = new Blob([uint8Array], { type: 'application/pdf' });
+
+                log(`Blob 创建成功: ${blob.size} bytes, ${blob.type}`, 'success', 'step4');
+
+                log('正在创建 Blob URL...', 'info', 'step4');
+                const url = URL.createObjectURL(blob);
+
+                log(`Blob URL: ${url}`, 'success', 'step4');
+
+                // 在新窗口打开
+                log('正在在新窗口打开 PDF...', 'info', 'step4');
+                window.open(url, '_blank');
+
+                showStatus('step4', `✅ PDF 预览已打开 (新窗口)`, 'success');
+                log('✅ 预览成功', 'success', 'step4');
+
+                // 创建下载链接
+                const downloadLink = document.createElement('a');
+                downloadLink.href = url;
+                downloadLink.download = `file_${fileId}.pdf`;
+                downloadLink.textContent = '📥 点击下载 PDF';
+                downloadLink.style.display = 'block';
+                downloadLink.style.marginTop = '10px';
+                downloadLink.style.padding = '10px';
+                downloadLink.style.background = '#28a745';
+                downloadLink.style.color = 'white';
+                downloadLink.style.textAlign = 'center';
+                downloadLink.style.borderRadius = '4px';
+                downloadLink.style.textDecoration = 'none';
+
+                document.getElementById('step4').appendChild(downloadLink);
+
+            } catch (error) {
+                showStatus('step4', `❌ 预览失败: ${error}`, 'error');
+                log(`错误详情: ${error}`, 'error', 'step4');
+            }
+        };
+
+        // 页面加载时自动运行诊断
+        window.addEventListener('load', async () => {
+            log('页面已加载，等待用户操作...', 'info');
+            log('请按顺序点击上面的按钮进行诊断', 'info');
+        });
+    </script>
+</body>
+</html>

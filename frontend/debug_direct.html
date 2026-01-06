@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wails 直接调试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .section { margin: 15px 0; padding: 15px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; }
+        .log { background: #2d2d2d; color: #00ff00; padding: 10px; font-family: 'Courier New', monospace; font-size: 12px; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; font-weight: bold; }
+        .status.ok { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.warn { background: #fff3cd; color: #856404; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; width: 100px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Wails PDF 调试工具</h1>
+        <p>直接调用 Wails 后端方法，绕过所有前端代码</p>
+
+        <div class="section">
+            <h3>步骤 1: 检查 Wails 连接</h3>
+            <button onclick="checkConnection()">检查连接</button>
+            <div id="step1"></div>
+        </div>
+
+        <div class="section">
+            <h3>步骤 2: 直接调用 GetStatementFileContent</h3>
+            <label>文件ID: <input type="number" id="fileId" value="5" min="1"></label>
+            <button onclick="directCall()">直接调用</button>
+            <div id="step2"></div>
+        </div>
+
+        <div class="section">
+            <h3>步骤 3: 结果分析</h3>
+            <div id="step3"></div>
+        </div>
+
+        <div class="section">
+            <h3>📋 详细日志</h3>
+            <div id="logs" class="log">等待操作...</div>
+        </div>
+    </div>
+
+    <script>
+        function log(msg, type = 'info') {
+            const logs = document.getElementById('logs');
+            const time = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ff4444' : type === 'success' ? '#00ff00' : '#00aaff';
+            logs.innerHTML += `[${time}] ${msg}\n`;
+            logs.style.color = color;
+            logs.scrollTop = logs.scrollHeight;
+            console.log(msg);
+        }
+
+        function showStatus(id, msg, type) {
+            const div = document.getElementById(id);
+            div.innerHTML = `<div class="status ${type}">${msg}</div>`;
+        }
+
+        async function checkConnection() {
+            log('=== 检查 Wails 连接 ===');
+
+            // 检查 window.go
+            if (typeof window.go === 'undefined') {
+                showStatus('step1', '❌ window.go 未定义 - Wails 未运行', 'error');
+                log('❌ window.go 未定义', 'error');
+                return;
+            }
+            log('✅ window.go 存在', 'success');
+
+            // 检查 window.go.main
+            if (typeof window.go.main === 'undefined') {
+                showStatus('step1', '❌ window.go.main 未定义', 'error');
+                log('❌ window.go.main 未定义', 'error');
+                return;
+            }
+            log('✅ window.go.main 存在', 'success');
+
+            // 检查 window.go.main.App
+            if (typeof window.go.main.App === 'undefined') {
+                showStatus('step1', '❌ window.go.main.App 未定义', 'error');
+                log('❌ window.go.main.App 未定义', 'error');
+                return;
+            }
+            log('✅ window.go.main.App 存在', 'success');
+
+            // 检查方法是否存在
+            if (typeof window.go.main.App.GetStatementFileContent === 'undefined') {
+                showStatus('step1', '❌ GetStatementFileContent 方法不存在', 'error');
+                log('❌ GetStatementFileContent 方法不存在', 'error');
+                return;
+            }
+            log('✅ GetStatementFileContent 方法存在', 'success');
+
+            showStatus('step1', '✅ Wails 连接正常，所有方法可用', 'ok');
+        }
+
+        async function directCall() {
+            const fileId = parseInt(document.getElementById('fileId').value);
+            log(`\n=== 直接调用 GetStatementFileContent(${fileId}) ===`);
+
+            if (typeof window.go === 'undefined' || typeof window.go.main?.App?.GetStatementFileContent === 'undefined') {
+                showStatus('step2', '❌ Wails 未连接，请先检查连接', 'error');
+                return;
+            }
+
+            try {
+                log('调用 window.go.main.App.GetStatementFileContent...');
+
+                // 直接调用 Wails 方法
+                const result = await window.go.main.App.GetStatementFileContent(fileId);
+
+                log(`✅ 调用成功，返回类型: ${typeof result}`);
+                log(`✅ 构造函数: ${result?.constructor?.name}`);
+                log(`✅ 是否为数组: ${Array.isArray(result)}`);
+                log(`✅ 长度: ${result?.length}`);
+
+                if (!result || result.length === 0) {
+                    showStatus('step2', '❌ 返回数据为空!', 'error');
+                    log('❌ 返回数据为空!', 'error');
+                    analyzeFailure();
+                    return;
+                }
+
+                // 显示前几个字节
+                if (result.length >= 4) {
+                    const header = String.fromCharCode(...result.slice(0, 4));
+                    log(`✅ 文件头: ${header}`);
+                }
+
+                if (result.length >= 10) {
+                    log(`✅ 前10字节: [${Array.from(result.slice(0, 10)).join(', ')}]`);
+                }
+
+                showStatus('step2', `✅ 成功获取 ${result.length} 字节数据`, 'ok');
+
+                // 分析数据
+                analyzeSuccess(result);
+
+            } catch (error) {
+                showStatus('step2', `❌ 调用失败: ${error}`, 'error');
+                log(`❌ 错误: ${error}`, 'error');
+                analyzeFailure();
+            }
+        }
+
+        function analyzeSuccess(result) {
+            log('\n=== 数据分析 ===');
+
+            // 1. 检查是否为有效的 PDF
+            if (result.length >= 4) {
+                const header = String.fromCharCode(...result.slice(0, 4));
+                if (header === '%PDF') {
+                    log('✅ 确认是有效的 PDF 格式');
+                    showStatus('step3', '✅ 数据是有效的 PDF', 'ok');
+                } else {
+                    log('⚠️ 文件头不是 %PDF，可能不是 PDF');
+                    showStatus('step3', '⚠️ 数据可能不是 PDF', 'warn');
+                }
+            }
+
+            // 2. 尝试创建 Blob
+            try {
+                const uint8Array = new Uint8Array(result);
+                const blob = new Blob([uint8Array], { type: 'application/pdf' });
+                log(`✅ Blob 创建成功: ${blob.size} bytes, ${blob.type}`);
+
+                const url = URL.createObjectURL(blob);
+                log(`✅ Blob URL: ${url}`);
+
+                // 3. 创建操作按钮
+                const step3 = document.getElementById('step3');
+                step3.innerHTML = `
+                    <div class="status ok">✅ 数据转换成功</div>
+                    <p>数据大小: ${result.length} 字节</p>
+                    <p>文件格式: PDF</p>
+                    <button onclick="window.open('${url}', '_blank')">在新窗口打开 PDF</button>
+                    <a href="${url}" download="test.pdf" style="display:inline-block;margin-left:10px;padding:10px;background:#28a745;color:white;text-decoration:none;border-radius:4px;">下载 PDF</a>
+                `;
+
+            } catch (e) {
+                log(`❌ Blob 创建失败: ${e}`, 'error');
+                showStatus('step3', `❌ 数据转换失败: ${e}`, 'error');
+            }
+        }
+
+        function analyzeFailure() {
+            log('\n=== 失败分析 ===');
+            log('可能的原因:');
+            log('1. Wails 后端返回了空数据');
+            log('2. 数据在传输过程中丢失');
+            log('3. 类型转换错误');
+            log('4. 权限验证失败');
+            log('\n请检查后端日志，确认是否看到 [App.GetStatementFileContent] ✅ 返回数据');
+        }
+    </script>
+</body>
+</html>

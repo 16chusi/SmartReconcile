@@ -15,6 +15,8 @@ export function DeleteModel(arg1:number,arg2:number):Promise<void>;
 
 export function DeleteStatementFile(arg1:number):Promise<void>;
 
+export function ExportStatementFile(arg1:number):Promise<string>;
+
 export function GetCompanies(arg1:string):Promise<Array<models.Company>>;
 
 export function GetCompany(arg1:number):Promise<models.Company>;

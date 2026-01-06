@@ -4,6 +4,7 @@
 
 ### 🚀 开始使用
 - **[QUICK_START.md](../QUICK_START.md)** - 3 步快速启动指南
+- **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** - PDF 显示完整方案 ⭐ 新增
 - **[09_complete_summary.md](09_complete_summary.md)** - 完整项目总结
 
 ---
@@ -112,6 +113,9 @@ SmartReconcile/
     │   ├── 09_complete_summary.md # 完整实现总结
     │   └── CLEANUP_SUMMARY.md    # 清理记录
     │
+    ├── 🎯 核心解决方案
+    │   └── PDF_DISPLAY_SOLUTION.md # PDF 显示完整方案 ⭐
+    │
     └── 🗑️ 临时文件 (定期清理)
         ├── temp/                 # 临时探索
         │   └── TEMP_*.md         # 临时文件
@@ -124,6 +128,7 @@ SmartReconcile/
 ## 💡 文档使用指南
 
 ### 查找特定信息
+- **PDF 无法显示**: 查看 **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** ⭐ **新增**
 - **Wails 启动问题**: 查看 `09_complete_summary.md` 的故障排除部分
 - **数据库结构**: 查看 `03_storage.md`
 - **UI 交互**: 查看 `05_model_ui_design.md`
@@ -141,15 +146,18 @@ SmartReconcile/
 
 ## 📞 需要帮助?
 
-1. **快速启动**: 查看 `../QUICK_START.md`
-2. **完整实现**: 查看 `09_complete_summary.md`
-3. **维护规则**: 查看 `MAINTENANCE_RULES.md`
-4. **文档索引**: 查看本文件
+1. **PDF 显示问题**: 查看 **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** ⭐
+2. **快速启动**: 查看 `../QUICK_START.md`
+3. **完整实现**: 查看 `09_complete_summary.md`
+4. **维护规则**: 查看 `MAINTENANCE_RULES.md`
+5. **文档索引**: 查看本文件
 
 ---
 
-**最后更新**: 2026-01-05
-**文档版本**: v1.0.0
-**核心文档**: 10 个
+**最后更新**: 2026-01-06
+**文档版本**: v1.1.0
+**核心文档**: 11 个
 **维护文档**: 2 个
 **临时目录**: 2 个 (temp/, WIP/)
+
+**新增**: PDF_DISPLAY_SOLUTION.md - PDF 显示完整解决方案

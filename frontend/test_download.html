@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>PDF 下载测试工具</title>
+    <style>
+        body { margin: 0; padding: 20px; background: #f5f5f5; font-family: Arial, sans-serif; }
+        .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 8px; padding: 20px; }
+        .header { background: #1976d2; color: white; padding: 15px; border-radius: 4px; margin-bottom: 20px; }
+        .controls { background: #f8f9fa; padding: 15px; border-radius: 4px; margin-bottom: 20px; }
+        .log { background: #1e1e1e; color: #00ff00; padding: 15px; border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 400px; overflow-y: auto; white-space: pre-wrap; }
+        button { padding: 10px 20px; background: #1976d2; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px; }
+        button:hover { background: #1565c0; }
+        input { padding: 8px; width: 100px; margin-right: 10px; }
+        .info { background: #e3f2fd; padding: 10px; border-left: 4px solid #1976d2; margin-bottom: 10px; }
+        .error { background: #ffebee; color: #d32f2f; padding: 10px; border-left: 4px solid #d32f2f; margin-bottom: 10px; }
+        .success { background: #e8f5e9; color: #2e7d32; padding: 10px; border-left: 4px solid #2e7d32; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📥 PDF 下载测试工具</h1>
+            <p>测试 Wails AssetServer Middleware 的下载功能</p>
+        </div>
+
+        <div class="controls">
+            <label>文件ID: <input type="number" id="fileId" value="5" placeholder="5"></label>
+            <button onclick="testDownload()">测试下载 (fetch + a.download)</button>
+            <button onclick="testWindowOpen()" style="background: #6c757d">测试 window.open</button>
+            <button onclick="testHeadRequest()" style="background: #28a745">测试 HEAD 请求</button>
+            <button onclick="clearLog()" style="background: #dc3545">清空日志</button>
+        </div>
+
+        <div id="status"></div>
+        <div class="log" id="log"></div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+            logDiv.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+
+            const statusDiv = document.getElementById('status');
+            if (type === 'error') {
+                statusDiv.innerHTML = `<div class="error">${message}</div>`;
+            } else if (type === 'success') {
+                statusDiv.innerHTML = `<div class="success">${message}</div>`;
+            } else {
+                statusDiv.innerHTML = `<div class="info">${message}</div>`;
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('log').textContent = '';
+            document.getElementById('status').innerHTML = '';
+        }
+
+        async function testHeadRequest() {
+            const fileId = document.getElementById('fileId').value;
+            const url = `/api/pdf/${fileId}`;
+
+            log(`=== 测试 HEAD 请求 ===`);
+            log(`URL: ${url}`);
+
+            try {
+                const response = await fetch(url, { method: 'HEAD' });
+                log(`响应状态: ${response.status} ${response.statusText}`);
+                log(`Content-Type: ${response.headers.get('Content-Type')}`);
+                log(`Content-Disposition: ${response.headers.get('Content-Disposition')}`);
+                log(`Content-Length: ${response.headers.get('Content-Length')}`);
+
+                if (response.ok) {
+                    log('HEAD 请求成功！', 'success');
+                } else {
+                    log('HEAD 请求失败', 'error');
+                }
+            } catch (err) {
+                log(`HEAD 请求错误: ${err.message}`, 'error');
+            }
+        }
+
+        async function testDownload() {
+            const fileId = document.getElementById('fileId').value;
+            const url = `/api/pdf/${fileId}`;
+
+            log(`=== 测试下载 (fetch + a.download) ===`);
+            log(`URL: ${url}`);
+
+            try {
+                // 步骤1: 获取文件
+                log('步骤1: 获取文件...');
+                const response = await fetch(url);
+                log(`响应状态: ${response.status}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                // 步骤2: 转换为 Blob
+                log('步骤2: 转换为 Blob...');
+                const blob = await response.blob();
+                log(`Blob 大小: ${blob.size} 字节`);
+                log(`Blob 类型: ${blob.type}`);
+
+                if (blob.size === 0) {
+                    throw new Error('获取到的文件为空');
+                }
+
+                // 步骤3: 创建下载链接
+                log('步骤3: 创建下载链接...');
+                const blobUrl = URL.createObjectURL(blob);
+                log(`Blob URL: ${blobUrl}`);
+
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = `test_${fileId}.pdf`;
+                a.style.display = 'none';
+                a.style.position = 'fixed';
+                a.style.left = '-9999px';
+
+                // 步骤4: 触发下载
+                log('步骤4: 触发下载...');
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                log('✅ a.click() 已调用');
+
+                // 步骤5: 清理
+                setTimeout(() => {
+                    URL.revokeObjectURL(blobUrl);
+                    log('已清理 Blob URL');
+                    log('如果浏览器弹出"另存为"对话框，则下载成功！', 'success');
+                }, 3000);
+
+            } catch (err) {
+                log(`下载失败: ${err.message}`, 'error');
+            }
+        }
+
+        function testWindowOpen() {
+            const fileId = document.getElementById('fileId').value;
+            const url = `/api/pdf/${fileId}`;
+
+            log(`=== 测试 window.open ===`);
+            log(`URL: ${url}`);
+
+            const newWindow = window.open(url, '_blank');
+
+            if (newWindow) {
+                log('✅ window.open 成功调用');
+                log('如果浏览器弹出下载对话框，则成功！');
+
+                setTimeout(() => {
+                    if (!newWindow.closed) {
+                        newWindow.close();
+                        log('窗口已关闭');
+                    }
+                }, 2000);
+            } else {
+                log('❌ window.open 被浏览器阻止', 'error');
+                log('请允许弹出窗口，或尝试其他方法', 'info');
+            }
+        }
+
+        // 页面加载时自动测试 HEAD 请求
+        window.addEventListener('DOMContentLoaded', () => {
+            log('测试工具已就绪，请点击按钮进行测试', 'info');
+        });
+    </script>
+</body>
+</html>

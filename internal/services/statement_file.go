@@ -88,11 +88,14 @@ func (s *StatementFileService) GetFileByMD5(md5 string) (*models.StatementFile, 
 
 // GetFileByID 通过ID获取文件
 func (s *StatementFileService) GetFileByID(id uint) (*models.StatementFile, error) {
+	fmt.Printf("[GetFileByID] 查询文件ID: %d\n", id)
 	var file models.StatementFile
 	err := s.db.DB.Where("id = ?", id).Preload("Transactions").First(&file).Error
 	if err != nil {
+		fmt.Printf("[GetFileByID] ❌ 未找到文件ID %d: %v\n", id, err)
 		return nil, err
 	}
+	fmt.Printf("[GetFileByID] ✅ 找到文件ID %d: Path=%s, UserID=%d\n", id, file.StoragePath, file.UserID)
 	return &file, nil
 }
 
@@ -167,5 +170,20 @@ func (s *StatementFileService) DeleteFile(id uint) error {
 
 // ReadFileContent 读取文件内容
 func (s *StatementFileService) ReadFileContent(storagePath string) ([]byte, error) {
-	return os.ReadFile(storagePath)
+	fmt.Printf("[ReadFileContent] 读取路径: %s\n", storagePath)
+
+	// 检查文件是否存在
+	if _, err := os.Stat(storagePath); os.IsNotExist(err) {
+		fmt.Printf("[ReadFileContent] ❌ 文件不存在: %s\n", storagePath)
+		return nil, fmt.Errorf("文件不存在: %s", storagePath)
+	}
+
+	content, err := os.ReadFile(storagePath)
+	if err != nil {
+		fmt.Printf("[ReadFileContent] ❌ 读取失败: %v\n", err)
+		return nil, err
+	}
+
+	fmt.Printf("[ReadFileContent] ✅ 读取成功，大小: %d 字节\n", len(content))
+	return content, nil
 }

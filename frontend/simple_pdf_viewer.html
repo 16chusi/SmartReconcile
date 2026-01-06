@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF 简单查看器</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: #1976d2;
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 500;
+        }
+        .controls {
+            padding: 16px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .controls input {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            width: 80px;
+        }
+        .controls button {
+            padding: 8px 16px;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .controls button:hover {
+            background: #1565c0;
+        }
+        .controls button.secondary {
+            background: #6c757d;
+        }
+        .controls button.secondary:hover {
+            background: #5a6268;
+        }
+        .info {
+            padding: 12px 20px;
+            background: #e3f2fd;
+            border-left: 4px solid #1976d2;
+            margin: 10px 20px;
+            font-size: 14px;
+            color: #0d47a1;
+        }
+        .pdf-container {
+            width: 100%;
+            height: 80vh;
+            border-top: 1px solid #e0e0e0;
+        }
+        .pdf-embed {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+        .error {
+            padding: 20px;
+            color: #d32f2f;
+            background: #ffebee;
+            border-left: 4px solid #d32f2f;
+            margin: 20px;
+            border-radius: 4px;
+        }
+        .success {
+            padding: 20px;
+            color: #2e7d32;
+            background: #e8f5e9;
+            border-left: 4px solid #2e7d32;
+            margin: 20px;
+            border-radius: 4px;
+        }
+        .file-info {
+            font-family: monospace;
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+        .path-input {
+            flex: 1;
+            min-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 PDF 简单查看器</h1>
+            <div style="font-size: 12px; opacity: 0.9;">使用 <embed> 直接显示</div>
+        </div>
+
+        <div class="controls">
+            <input type="number" id="fileId" value="5" placeholder="文件ID" title="文件ID">
+            <button onclick="loadPdfByFileId()">加载PDF (文件ID)</button>
+            <button onclick="loadDefaultPdf()" class="secondary">加载默认文件</button>
+            <button onclick="clearPdf()" class="secondary">清除</button>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="filePath" class="path-input" placeholder="或输入完整文件路径..." value="/home/fzxs/.smartreconcile/storage/statement/202601/cb792f9282ac8987478c1c3bcdb1b239.pdf">
+            <button onclick="loadPdfByPath()">加载指定路径</button>
+        </div>
+
+        <div id="info"></div>
+        <div id="pdfContainer" class="pdf-container"></div>
+    </div>
+
+    <script>
+        // 默认文件路径
+        const DEFAULT_PDF_PATH = '/home/fzxs/.smartreconcile/storage/statement/202601/cb792f9282ac8987478c1c3bcdb1b239.pdf';
+
+        // 显示信息
+        function showInfo(message, type = 'info') {
+            const infoDiv = document.getElementById('info');
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            infoDiv.innerHTML = `<div class="${className}">${message}</div>`;
+        }
+
+        // 清除PDF显示
+        function clearPdf() {
+            document.getElementById('pdfContainer').innerHTML = '';
+            showInfo('已清除PDF显示', 'success');
+        }
+
+        // 通过文件ID加载（使用 Wails HTTP 接口）
+        async function loadPdfByFileId() {
+            const fileId = document.getElementById('fileId').value;
+            if (!fileId) {
+                showInfo('请输入文件ID', 'error');
+                return;
+            }
+
+            showInfo(`正在尝试加载文件ID ${fileId}...`);
+
+            // 使用 Wails AssetServer 的 HTTP 接口
+            const pdfUrl = `/api/pdf/${fileId}`;
+
+            try {
+                // 先验证接口是否可访问
+                const response = await fetch(pdfUrl, { method: 'HEAD' });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                showInfo(`✅ PDF接口可访问: ${pdfUrl}`, 'success');
+                displayPdfFromUrl(pdfUrl);
+            } catch (e) {
+                showInfo(
+                    `❌ 无法访问 PDF 接口<br>` +
+                    `<span class="file-info">错误: ${e.message}</span><br>` +
+                    `<span class="file-info">提示: 请确保 Wails 应用已启动</span>`,
+                    'error'
+                );
+            }
+        }
+
+        // 加载默认PDF（使用 Wails HTTP 接口）
+        function loadDefaultPdf() {
+            const pdfUrl = '/api/pdf/5';
+            displayPdfFromUrl(pdfUrl);
+        }
+
+        // 通过路径加载（直接 file://）
+        function loadPdfByPath() {
+            const path = document.getElementById('filePath').value;
+            if (!path) {
+                showInfo('请输入文件路径', 'error');
+                return;
+            }
+            displayPdfFromUrl(`file://${path}`);
+        }
+
+        // 显示PDF（支持 HTTP 和 file://）
+        function displayPdfFromUrl(pdfUrl) {
+            const container = document.getElementById('pdfContainer');
+
+            if (!pdfUrl) {
+                showInfo('PDF URL为空', 'error');
+                return;
+            }
+
+            // 创建 embed 元素
+            const embed = document.createElement('embed');
+            embed.src = pdfUrl;
+            embed.type = 'application/pdf';
+            embed.className = 'pdf-embed';
+
+            // 清空容器并添加embed
+            container.innerHTML = '';
+            container.appendChild(embed);
+
+            // 显示信息
+            const protocol = pdfUrl.startsWith('file://') ? '本地文件' : 'HTTP接口';
+            showInfo(
+                `✅ PDF加载成功<br>` +
+                `<span class="file-info">URL: ${pdfUrl}</span><br>` +
+                `<span class="file-info">协议: ${protocol}</span>`,
+                'success'
+            );
+
+            // 监听加载事件
+            embed.onload = () => {
+                console.log('PDF加载完成:', pdfUrl);
+            };
+
+            embed.onerror = (e) => {
+                let errorMsg = `❌ PDF加载失败<br><span class="file-info">错误: ${e.message || '未知错误'}</span>`;
+
+                if (pdfUrl.startsWith('file://')) {
+                    errorMsg += `<br><span class="file-info">提示: 浏览器可能阻止file://协议</span>`;
+                } else {
+                    errorMsg += `<br><span class="file-info">提示: 请确保 Wails 应用已启动</span>`;
+                }
+
+                showInfo(errorMsg, 'error');
+                console.error('PDF加载错误:', e);
+            };
+        }
+
+        // 页面加载时自动加载默认PDF
+        window.addEventListener('DOMContentLoaded', () => {
+            showInfo('准备就绪。点击按钮加载PDF，或直接输入文件路径。', 'info');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wails Connection Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .log { background: #f0f0f0; padding: 10px; margin: 10px 0; border-radius: 4px; font-family: monospace; font-size: 12px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Wails 连接测试</h1>
+    <p>请确保 Wails 应用正在运行 (wails dev)</p>
+
+    <div>
+        <button onclick="testWailsConnection()">1. 测试 Wails 连接</button>
+        <button onclick="testGetFileContent()">2. 测试 GetFileContent(5)</button>
+        <button onclick="testGetFiles()">3. 测试获取文件列表</button>
+        <button onclick="testGreet()">4. 测试 Greet 函数</button>
+    </div>
+
+    <div id="output"></div>
+
+    <script type="module">
+        // 导入 Wails 绑定
+        import { GetStatementFileContent, GetStatementFiles, Greet } from './wailsjs/go/main/App.js';
+
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const div = document.createElement('div');
+            div.className = `log ${type}`;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            output.appendChild(div);
+            console.log(message);
+        }
+
+        window.testWailsConnection = async function() {
+            log('=== 测试 Wails 连接 ===', 'info');
+
+            if (typeof window.go === 'undefined') {
+                log('❌ window.go 未定义 - Wails 运行时未连接', 'error');
+                return;
+            }
+
+            if (typeof window.go.main === 'undefined') {
+                log('❌ window.go.main 未定义', 'error');
+                return;
+            }
+
+            if (typeof window.go.main.App === 'undefined') {
+                log('❌ window.go.main.App 未定义', 'error');
+                return;
+            }
+
+            log('✅ Wails 运行时已连接', 'success');
+            log('window.go.main.App 可用', 'success');
+        };
+
+        window.testGetFileContent = async function() {
+            log('=== 测试 GetStatementFileContent(5) ===', 'info');
+
+            try {
+                log('调用 GetStatementFileContent(5)...', 'info');
+                const result = await GetStatementFileContent(5);
+
+                log(`返回类型: ${typeof result}`, 'info');
+                log(`构造函数: ${result?.constructor?.name}`, 'info');
+                log(`长度: ${result?.length}`, 'info');
+
+                if (!result || result.length === 0) {
+                    log('❌ 返回数据为空！', 'error');
+                    return;
+                }
+
+                log('✅ 成功获取数据', 'success');
+                log(`前4字节: ${String.fromCharCode(...result.slice(0, 4))}`, 'info');
+
+                // 尝试创建 Blob
+                const uint8Array = new Uint8Array(result);
+                const blob = new Blob([uint8Array], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                log(`✅ Blob URL 创建成功: ${url}`, 'success');
+
+                // 在新窗口打开
+                window.open(url, '_blank');
+                log('已在新窗口打开 PDF', 'success');
+
+            } catch (error) {
+                log(`❌ 错误: ${error}`, 'error');
+            }
+        };
+
+        window.testGetFiles = async function() {
+            log('=== 测试 GetStatementFiles ===', 'info');
+
+            try {
+                const files = await GetStatementFiles('');
+                log(`获取到 ${files.length} 个文件`, 'success');
+
+                files.forEach(f => {
+                    log(`文件ID ${f.id}: ${f.originalName} (状态: ${f.status})`, 'info');
+                });
+            } catch (error) {
+                log(`❌ 错误: ${error}`, 'error');
+            }
+        };
+
+        window.testGreet = async function() {
+            log('=== 测试 Greet 函数 ===', 'info');
+
+            try {
+                const result = await Greet('World');
+                log(`Greet 返回: ${result}`, 'success');
+            } catch (error) {
+                log(`❌ 错误: ${error}`, 'error');
+            }
+        };
+
+        // 页面加载时自动测试连接
+        setTimeout(() => {
+            if (typeof window.go !== 'undefined') {
+                log('检测到 Wails 运行时，自动测试...', 'info');
+                testWailsConnection();
+            } else {
+                log('等待 Wails 运行时连接...', 'info');
+            }
+        }, 500);
+    </script>
+</body>
+</html>

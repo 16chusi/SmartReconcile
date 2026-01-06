@@ -329,8 +329,17 @@ func (p *PDFParserService) parseTransactionLine(line string) *TransactionRecord 
 			tx.TransactionType = strings.TrimSpace(parts[3])
 			// 凭证类型
 			tx.VoucherType = strings.TrimSpace(parts[4])
-			// 凭证号
-			tx.VoucherNo = strings.TrimSpace(parts[5])
+			// 凭证号/详情 - 第6列包含凭证号和详情，用/分隔
+			voucherDetails := strings.TrimSpace(parts[5])
+			if voucherDetails != "" {
+				slashIdx := strings.Index(voucherDetails, "/")
+				if slashIdx > 0 {
+					tx.VoucherNo = strings.TrimSpace(voucherDetails[:slashIdx])
+					tx.Details = strings.TrimSpace(voucherDetails[slashIdx+1:])
+				} else {
+					tx.VoucherNo = voucherDetails
+				}
+			}
 			// 借方金额
 			if debitStr := strings.TrimSpace(parts[6]); debitStr != "" {
 				if val, err := strconv.ParseFloat(strings.ReplaceAll(debitStr, ",", ""), 64); err == nil {
@@ -370,7 +379,15 @@ func (p *PDFParserService) parseTransactionLine(line string) *TransactionRecord 
 		tx.ValueDate = matches[3]
 		tx.TransactionType = matches[4]
 		tx.VoucherType = matches[5]
-		tx.VoucherNo = matches[6]
+		// 处理第6列: 凭证号/详情
+		voucherDetails := strings.TrimSpace(matches[6])
+		slashIdx := strings.Index(voucherDetails, "/")
+		if slashIdx > 0 {
+			tx.VoucherNo = strings.TrimSpace(voucherDetails[:slashIdx])
+			tx.Details = strings.TrimSpace(voucherDetails[slashIdx+1:])
+		} else {
+			tx.VoucherNo = voucherDetails
+		}
 		if val, err := strconv.ParseFloat(strings.ReplaceAll(matches[7], ",", ""), 64); err == nil {
 			tx.DebitAmount = val
 		}
@@ -397,7 +414,15 @@ func (p *PDFParserService) parseTransactionLine(line string) *TransactionRecord 
 		tx.ValueDate = matches2[3]
 		tx.TransactionType = matches2[4]
 		tx.VoucherType = matches2[5]
-		tx.VoucherNo = matches2[6]
+		// 处理第6列: 凭证号/详情
+		voucherDetails := strings.TrimSpace(matches2[6])
+		slashIdx := strings.Index(voucherDetails, "/")
+		if slashIdx > 0 {
+			tx.VoucherNo = strings.TrimSpace(voucherDetails[:slashIdx])
+			tx.Details = strings.TrimSpace(voucherDetails[slashIdx+1:])
+		} else {
+			tx.VoucherNo = voucherDetails
+		}
 		if val, err := strconv.ParseFloat(strings.ReplaceAll(matches2[7], ",", ""), 64); err == nil {
 			tx.DebitAmount = val
 		}

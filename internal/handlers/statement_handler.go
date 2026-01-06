@@ -170,6 +170,18 @@ func (h *StatementHandler) GetFile(id uint, userID uint) (*models.StatementFile,
 	return file, nil
 }
 
+// GetFileByStringID 获取文件详情（字符串ID版本，用于PDF中间件）
+func (h *StatementHandler) GetFileByStringID(idStr string, userID uint) (*models.StatementFile, error) {
+	// 将字符串ID转换为uint
+	var id uint
+	_, err := fmt.Sscanf(idStr, "%d", &id)
+	if err != nil {
+		return nil, fmt.Errorf("无效的文件ID: %s", idStr)
+	}
+
+	return h.GetFile(id, userID)
+}
+
 // GetFiles 获取文件列表
 func (h *StatementHandler) GetFiles(userID uint, searchQuery string) ([]models.StatementFile, error) {
 	return h.fileService.GetFiles(userID, searchQuery)
@@ -273,15 +285,32 @@ func (h *StatementHandler) ValidateFile(id uint, userID uint) (*services.Validat
 
 // GetFileContent 读取文件原始内容（用于PDF预览）
 func (h *StatementHandler) GetFileContent(id uint, userID uint) ([]byte, error) {
+	fmt.Printf("[GetFileContent] 开始处理 - id=%d, userID=%d\n", id, userID)
+
 	// 验证权限
 	file, err := h.fileService.GetFileByID(id)
 	if err != nil {
+		fmt.Printf("[GetFileContent] ❌ 获取文件失败: %v\n", err)
 		return nil, err
 	}
+	fmt.Printf("[GetFileContent] ✅ 找到文件: ID=%d, Path=%s, UserID=%d\n", file.ID, file.StoragePath, file.UserID)
+
 	if file.UserID != userID {
+		fmt.Printf("[GetFileContent] ❌ 权限验证失败: file.UserID=%d, requestedUserID=%d\n", file.UserID, userID)
 		return nil, fmt.Errorf("无权访问该文件")
 	}
 
 	// 读取文件内容
-	return h.fileService.ReadFileContent(file.StoragePath)
+	content, err := h.fileService.ReadFileContent(file.StoragePath)
+	if err != nil {
+		fmt.Printf("[GetFileContent] ❌ 读取文件内容失败: %v\n", err)
+		return nil, err
+	}
+
+	fmt.Printf("[GetFileContent] ✅ 成功读取文件内容，大小: %d 字节\n", len(content))
+	if len(content) >= 4 {
+		fmt.Printf("[GetFileContent] 文件头: %s\n", string(content[:4]))
+	}
+
+	return content, nil
 }

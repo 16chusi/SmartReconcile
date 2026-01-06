@@ -26,6 +26,10 @@ export function DeleteStatementFile(arg1) {
   return window['go']['main']['App']['DeleteStatementFile'](arg1);
 }
 
+export function ExportStatementFile(arg1) {
+  return window['go']['main']['App']['ExportStatementFile'](arg1);
+}
+
 export function GetCompanies(arg1) {
   return window['go']['main']['App']['GetCompanies'](arg1);
 }

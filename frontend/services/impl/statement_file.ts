@@ -255,13 +255,56 @@ export class StatementFileServiceImpl implements IStatementFileService {
    * @returns 文件内容（二进制数据）
    */
   async getFileContent(id: number): Promise<Uint8Array> {
+    console.log(`[Service] ===== getFileContent 开始 =====`);
+    console.log(`[Service] 输入参数 id: ${id}, 类型: ${typeof id}`);
+
     try {
-      const result = await GetStatementFileContent(id);
+      console.log(`[Service] 步骤1: 调用 GetStatementFileContent(${id})`);
+
+      // 添加超时保护
+      const timeoutPromise = new Promise<Array<number>>((_, reject) => {
+        setTimeout(() => reject(new Error('Wails 调用超时 (10秒)')), 10000);
+      });
+
+      const result: Array<number> = await Promise.race([
+        GetStatementFileContent(id),
+        timeoutPromise
+      ]);
+
+      console.log(`[Service] 步骤2: 接收到Wails返回`);
+      console.log(`[Service]   - 类型: ${typeof result}`);
+      console.log(`[Service]   - 构造函数: ${(result as any)?.constructor?.name}`);
+      console.log(`[Service]   - 是否为数组: ${Array.isArray(result)}`);
+      console.log(`[Service]   - 长度: ${result?.length}`);
+      console.log(`[Service]   - 为null/undefined: ${result === null || result === undefined}`);
+
+      if (result !== null && result !== undefined && result.length > 0) {
+        console.log(`[Service]   - 前10个元素: [${Array.from(result.slice(0, 10)).join(', ')}]`);
+        console.log(`[Service]   - 前4字节转字符: ${String.fromCharCode(...result.slice(0, 4))}`);
+      }
+
+      if (!result || result.length === 0) {
+        console.log(`[Service] ❌ 检测到空数据，抛出错误`);
+        throw new Error('后端返回空数据');
+      }
+
+      console.log(`[Service] 步骤3: 数据验证通过，开始转换`);
+
       // Go 返回的是 number[]，转换为 Uint8Array
-      return new Uint8Array(result);
-    } catch (error) {
+      const uint8Array = new Uint8Array(result);
+      console.log(`[Service] 步骤4: 转换完成`);
+      console.log(`[Service]   - Uint8Array 长度: ${uint8Array.length}`);
+      console.log(`[Service]   - 前4字节: ${String.fromCharCode(...uint8Array.slice(0, 4))}`);
+      console.log(`[Service] ✅ ===== getFileContent 成功 =====`);
+
+      return uint8Array;
+    } catch (error: any) {
+      console.log(`[Service] ❌ ===== getFileContent 失败 =====`);
+      console.log(`[Service] 错误类型: ${error?.constructor?.name}`);
+      console.log(`[Service] 错误消息: ${error?.message}`);
+      console.log(`[Service] 错误对象:`, error);
       console.error('获取文件内容失败:', error);
-      throw new Error(`获取文件内容失败: ${error}`);
+      throw new Error(`获取文件内容失败: ${error?.message || error}`);
     }
   }
 }

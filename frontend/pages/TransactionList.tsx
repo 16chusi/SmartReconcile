@@ -378,19 +378,15 @@ export const TransactionList: React.FC<TransactionListProps> = ({ fileId: propFi
                       />
                     </TableCell>
                     <TableCell>
-                      <Tooltip title={transaction.details}>
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            maxWidth: 200,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {transaction.details || '-'}
-                        </Typography>
-                      </Tooltip>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          whiteSpace: 'normal',
+                          wordWrap: 'break-word',
+                        }}
+                      >
+                        {transaction.details || '-'}
+                      </Typography>
                     </TableCell>
                     <TableCell>{formatAmount(transaction.debitAmount, 'debit')}</TableCell>
                     <TableCell>{formatAmount(transaction.creditAmount, 'credit')}</TableCell>
@@ -407,10 +403,8 @@ export const TransactionList: React.FC<TransactionListProps> = ({ fileId: propFi
                       <Typography
                         variant="body2"
                         sx={{
-                          maxWidth: 150,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
+                          whiteSpace: 'normal',
+                          wordWrap: 'break-word',
                         }}
                       >
                         {transaction.companyName || '-'}
@@ -421,10 +415,8 @@ export const TransactionList: React.FC<TransactionListProps> = ({ fileId: propFi
                         variant="caption"
                         color="text.secondary"
                         sx={{
-                          maxWidth: 120,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
+                          whiteSpace: 'normal',
+                          wordWrap: 'break-word',
                           display: 'block',
                         }}
                       >

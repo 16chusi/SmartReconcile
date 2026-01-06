@@ -7,6 +7,9 @@ import (
 	"SmartReconcile/internal/storage"
 	"context"
 	"fmt"
+	"os"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
@@ -248,7 +251,76 @@ func (a *App) ValidateStatementFile(id uint) (*services.ValidationResult, error)
 
 // GetStatementFileContent 获取对账单文件内容（用于PDF预览）
 func (a *App) GetStatementFileContent(id uint) ([]byte, error) {
-	return a.statementHandler.GetFileContent(id, 1)
+	fmt.Printf("[App.GetStatementFileContent] 被调用，id=%d\n", id)
+	result, err := a.statementHandler.GetFileContent(id, 1)
+	if err != nil {
+		fmt.Printf("[App.GetStatementFileContent] ❌ 返回错误: %v\n", err)
+	} else {
+		fmt.Printf("[App.GetStatementFileContent] ✅ 返回数据，大小: %d 字节\n", len(result))
+	}
+	return result, err
+}
+
+// ==================== PDF 导出服务 ====================
+
+// ExportStatementFile 导出对账单 PDF 文件
+// 使用 Wails 的 SaveFileDialog 让用户选择保存位置
+func (a *App) ExportStatementFile(fileID uint) (string, error) {
+	fmt.Printf("[ExportStatementFile] 开始导出文件，ID: %d\n", fileID)
+
+	// 1. 获取文件信息
+	file, err := a.statementHandler.GetFile(fileID, 1)
+	if err != nil {
+		fmt.Printf("[ExportStatementFile] ❌ 获取文件信息失败: %v\n", err)
+		return "", fmt.Errorf("获取文件信息失败: %v", err)
+	}
+
+	// 2. 获取文件内容
+	content, err := a.statementHandler.GetFileContent(fileID, 1)
+	if err != nil {
+		fmt.Printf("[ExportStatementFile] ❌ 获取文件内容失败: %v\n", err)
+		return "", fmt.Errorf("获取文件内容失败: %v", err)
+	}
+
+	fmt.Printf("[ExportStatementFile] ✅ 成功读取文件内容，大小: %d 字节\n", len(content))
+
+	// 3. 弹出保存文件对话框
+	savePath, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:            "保存对账单文件",
+		DefaultDirectory: "",                // 使用系统默认下载目录
+		DefaultFilename:  file.OriginalName, // 默认文件名
+		Filters: []runtime.FileFilter{
+			{
+				DisplayName: "PDF 文件 (*.pdf)",
+				Pattern:     "*.pdf",
+			},
+			{
+				DisplayName: "所有文件 (*.*)",
+				Pattern:     "*.*",
+			},
+		},
+	})
+	if err != nil {
+		fmt.Printf("[ExportStatementFile] ❌ 保存对话框错误: %v\n", err)
+		return "", fmt.Errorf("保存对话框错误: %v", err)
+	}
+
+	if savePath == "" {
+		fmt.Printf("[ExportStatementFile] ⚠️ 用户取消了保存\n")
+		return "", nil // 用户取消
+	}
+
+	fmt.Printf("[ExportStatementFile] 📁 用户选择保存路径: %s\n", savePath)
+
+	// 4. 保存文件到指定路径
+	err = os.WriteFile(savePath, content, 0644)
+	if err != nil {
+		fmt.Printf("[ExportStatementFile] ❌ 写入文件失败: %v\n", err)
+		return "", fmt.Errorf("写入文件失败: %v", err)
+	}
+
+	fmt.Printf("[ExportStatementFile] ✅ 文件保存成功: %s\n", savePath)
+	return savePath, nil
 }
 
 // ==================== 示例方法（保留） ====================
