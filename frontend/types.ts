@@ -369,3 +369,47 @@ export interface UpdateConsumptionRequest {
   consumptionCompanyID: number;
   notes?: string;
 }
+
+// ==================== 实扣停车费类型定义 ====================
+
+// 实扣停车费记录
+export interface ParkingFeeRecord {
+  id: number;
+  userId: number;
+  companyId?: number;
+  companyName: string;
+  consumptionMonth: string;       // 消费月份 (YYYY-MM)
+  consumptionTimes: number;       // 消费次数
+  amount: number;                 // 消费金额
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 创建实扣停车费请求
+export interface CreateFeeRequest {
+  companyName: string;
+  consumptionMonth: string;       // 消费月份 (YYYY-MM)
+  consumptionTimes: number;
+  amount: number;
+}
+
+// 月度汇总（公司维度）
+export interface CompanyMonthlySummary {
+  company_name: string;
+  total: number;
+  [key: string]: number | string; // 动态月份字段: "01", "02", ... "12"
+}
+
+// 汇总数据
+export interface ParkingFeeSummary {
+  total_amount: number;
+  total_count: number;
+}
+
+// 公司月度数据（用于编辑）
+export interface CompanyMonthlyData {
+  [month: string]: {
+    amount: number;
+    times: number;
+  };
+}

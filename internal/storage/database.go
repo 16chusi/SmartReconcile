@@ -47,6 +47,7 @@ func NewDatabaseManager() (*DatabaseManager, error) {
 		&models.Alert{},
 		&models.ModelConfig{},          // 新增：AI 模型配置
 		&models.PrepaidParkingRecord{}, // 新增：预收停车费记录
+		&models.ParkingFeeRecord{},     // 新增：实扣停车费记录
 	)
 	if err != nil {
 		return nil, err

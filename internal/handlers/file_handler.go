@@ -9,11 +9,15 @@ import (
 
 // FileHandler 文件处理器
 type FileHandler struct {
-	fileService *services.FileService
+	fileService    *services.FileService
+	companyService *services.CompanyService
+	db             *storage.DatabaseManager
 }
 
 // NewFileHandler 创建文件处理器
 func NewFileHandler(fileService *services.FileService) *FileHandler {
+	// 注意：这里需要数据库实例来创建其他服务
+	// 由于架构限制，这里使用懒加载方式
 	return &FileHandler{
 		fileService: fileService,
 	}
@@ -63,12 +67,14 @@ func (h *FileHandler) GetStatementTransactions(fileID uint, filters services.Tra
 		return nil, 0, fmt.Errorf("无权访问该文件")
 	}
 
-	// 创建交易服务
-	db, err := storage.NewDatabaseManager()
-	if err != nil {
-		return nil, 0, err
+	// 创建交易服务（需要 companyService）
+	if h.db == nil {
+		h.db, _ = storage.NewDatabaseManager()
 	}
-	transactionService := services.NewTransactionService(db)
+	if h.companyService == nil {
+		h.companyService = services.NewCompanyService(h.db)
+	}
+	transactionService := services.NewTransactionService(h.db, h.companyService)
 
 	return transactionService.GetTransactions(fileID, userID, filters)
 }
@@ -86,12 +92,14 @@ func (h *FileHandler) GetStatementSummary(fileID uint) (map[string]interface{}, 
 		return nil, fmt.Errorf("无权访问该文件")
 	}
 
-	// 创建交易服务
-	db, err := storage.NewDatabaseManager()
-	if err != nil {
-		return nil, err
+	// 创建交易服务（需要 companyService）
+	if h.db == nil {
+		h.db, _ = storage.NewDatabaseManager()
 	}
-	transactionService := services.NewTransactionService(db)
+	if h.companyService == nil {
+		h.companyService = services.NewCompanyService(h.db)
+	}
+	transactionService := services.NewTransactionService(h.db, h.companyService)
 
 	return transactionService.GetSummary(fileID, userID)
 }

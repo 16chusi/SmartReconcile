@@ -1,7 +1,8 @@
 import {
   IAuthService, IDashboardService, IStatementService, IStatementFileService,
   ITransactionService, IBillingService, ICompanyService, IReportService,
-  IAlertService, IConfigService, IModelConfigService, IPrepaidParkingService
+  IAlertService, IConfigService, IModelConfigService, IPrepaidParkingService,
+  IParkingFeeService
 } from './interfaces';
 
 import * as ImplServices from './impl';
@@ -57,6 +58,10 @@ class ServiceFactory {
 
   get prepaidParking(): IPrepaidParkingService {
     return new ImplServices.PrepaidParkingServiceImpl();
+  }
+
+  get parkingFee(): IParkingFeeService {
+    return new ImplServices.ParkingFeeServiceImpl();
   }
 }
 

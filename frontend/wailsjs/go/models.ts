@@ -394,6 +394,54 @@ export namespace models {
 	        this.total = source["total"];
 	    }
 	}
+	export class ParkingFeeRecord {
+	    id: number;
+	    user_id: number;
+	    company_id?: number;
+	    company_name: string;
+	    consumption_month: string;
+	    consumption_times: number;
+	    amount: number;
+	    // Go type: time
+	    created_at: any;
+	    // Go type: time
+	    updated_at: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new ParkingFeeRecord(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.user_id = source["user_id"];
+	        this.company_id = source["company_id"];
+	        this.company_name = source["company_name"];
+	        this.consumption_month = source["consumption_month"];
+	        this.consumption_times = source["consumption_times"];
+	        this.amount = source["amount"];
+	        this.created_at = this.convertValues(source["created_at"], null);
+	        this.updated_at = this.convertValues(source["updated_at"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class PrepaidParkingRecord {
 	    id: number;
 	    userId: number;
@@ -736,6 +784,24 @@ export namespace models {
 
 export namespace services {
 	
+	export class CreateFeeRequest {
+	    company_name: string;
+	    consumption_month: string;
+	    consumption_times: number;
+	    amount: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CreateFeeRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.company_name = source["company_name"];
+	        this.consumption_month = source["consumption_month"];
+	        this.consumption_times = source["consumption_times"];
+	        this.amount = source["amount"];
+	    }
+	}
 	export class TransactionFilters {
 	    StartDate: string;
 	    EndDate: string;

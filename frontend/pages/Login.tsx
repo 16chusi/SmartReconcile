@@ -34,7 +34,7 @@ export const Login: React.FC = () => {
          <div className="w-16 h-16 bg-jianshu rounded-2xl flex items-center justify-center shadow-lg mx-auto mb-4">
             <span className="text-white font-bold text-3xl">S</span>
          </div>
-         <h1 className="text-3xl font-bold text-jianshu tracking-tight">SmartReconcile AI</h1>
+         <h1 className="text-3xl font-bold text-jianshu tracking-tight">智能对账 AI</h1>
          <p className="text-gray-500 mt-2 font-light">智能银行对账单管理系统</p>
       </div>
 

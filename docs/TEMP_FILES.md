@@ -2,7 +2,7 @@
 
 ## 当前文档分类 (2026-01-05)
 
-### ✅ 永久保留文档 (12个)
+### ✅ 永久保留文档 (15个)
 
 #### 需求与设计 (4个)
 ```
@@ -20,12 +20,21 @@
 08_model_fixes.md       ✅ 修复记录
 ```
 
-#### 总结与索引 (4个)
+#### 总结与参考 (7个)
 ```
 09_complete_summary.md  ✅ 完整总结
+10_prepaid_parking.md   ✅ 预收停车费管理
+11_company_auto_creation.md ✅ 自动创建公司
+12_parking_fee_management.md ✅ 实扣停车费管理
+11_parking_fee_fix_summary.md ✅ Excel导入修复 ⭐
+PDF_DISPLAY_SOLUTION.md ✅ PDF显示方案
 README.md               ✅ 文档索引
+```
+
+#### 维护文档 (2个)
+```
 MAINTENANCE_RULES.md    ✅ 维护规则
-CLEANUP_SUMMARY.md      ✅ 清理记录 (历史)
+TEMP_FILES.md           ✅ 临时文件说明 (本文件)
 ```
 
 ---

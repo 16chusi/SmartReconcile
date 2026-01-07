@@ -9,10 +9,11 @@ import (
 
 // StatementHandler 对账单处理器
 type StatementHandler struct {
-	fileService *services.StatementFileService
-	pdfParser   *services.PDFParserService
-	validation  *services.ValidationService
-	transaction *services.TransactionService
+	fileService    *services.StatementFileService
+	pdfParser      *services.PDFParserService
+	validation     *services.ValidationService
+	transaction    *services.TransactionService
+	companyService *services.CompanyService
 }
 
 // NewStatementHandler 创建处理器
@@ -22,11 +23,15 @@ func NewStatementHandler(db *storage.DatabaseManager) (*StatementHandler, error)
 		return nil, err
 	}
 
+	companyService := services.NewCompanyService(db)
+	transactionService := services.NewTransactionService(db, companyService)
+
 	return &StatementHandler{
-		fileService: fileService,
-		pdfParser:   services.NewPDFParserService(),
-		validation:  services.NewValidationService(),
-		transaction: services.NewTransactionService(db),
+		fileService:    fileService,
+		pdfParser:      services.NewPDFParserService(),
+		validation:     services.NewValidationService(),
+		transaction:    transactionService,
+		companyService: companyService,
 	}, nil
 }
 

@@ -29,11 +29,15 @@
 | 07 | [07_model_usage.md](07_model_usage.md) | 使用说明 |
 | 08 | [08_model_fixes.md](08_model_fixes.md) | UI 修复与优化 |
 
-### 三、总结与参考 (9-10)
+### 三、总结与参考 (9-12)
 
 | 编号 | 文档 | 说明 |
 |------|------|------|
 | 09 | [09_complete_summary.md](09_complete_summary.md) | 完整实现总结 |
+| 10 | [10_prepaid_parking.md](10_prepaid_parking.md) | 预收停车费管理 |
+| 11 | [11_company_auto_creation.md](11_company_auto_creation.md) | 自动创建公司功能 ⭐ 新增 |
+| 12 | [12_parking_fee_management.md](12_parking_fee_management.md) | 实扣停车费管理 ⭐ 新增 |
+| 13 | [13_excel_import_fix.md](13_excel_import_fix.md) | Excel导入修复 ⭐ 新增 |
 | - | [README.md](README.md) | 本文件 - 文档索引 |
 
 ---
@@ -67,6 +71,10 @@
 | 使用说明 | ✅ | 07 |
 | UI 修复 | ✅ | 08 |
 | 项目总结 | ✅ | 09 |
+| 预收停车费 | ✅ | 10 |
+| 自动创建公司 | ✅ | 11 |
+| 实扣停车费 | ✅ | 12 |
+| Excel修复 | ✅ | 13 |
 
 ---
 
@@ -111,6 +119,9 @@ SmartReconcile/
     │
     ├── 📊 总结与参考 (永久保留)
     │   ├── 09_complete_summary.md # 完整实现总结
+    │   ├── 10_prepaid_parking.md  # 预收停车费管理
+    │   ├── 11_company_auto_creation.md # 自动创建公司 ⭐
+    │   ├── 12_parking_fee_management.md # 实扣停车费管理 ⭐
     │   └── CLEANUP_SUMMARY.md    # 清理记录
     │
     ├── 🎯 核心解决方案
@@ -129,6 +140,9 @@ SmartReconcile/
 
 ### 查找特定信息
 - **PDF 无法显示**: 查看 **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** ⭐ **新增**
+- **自动创建公司**: 查看 **[11_company_auto_creation.md](11_company_auto_creation.md)** ⭐ **新增**
+- **实扣停车费**: 查看 **[12_parking_fee_management.md](12_parking_fee_management.md)** ⭐ **新增**
+- **预收停车费**: 查看 **[10_prepaid_parking.md](10_prepaid_parking.md)**
 - **Wails 启动问题**: 查看 `09_complete_summary.md` 的故障排除部分
 - **数据库结构**: 查看 `03_storage.md`
 - **UI 交互**: 查看 `05_model_ui_design.md`
@@ -147,17 +161,24 @@ SmartReconcile/
 ## 📞 需要帮助?
 
 1. **PDF 显示问题**: 查看 **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** ⭐
-2. **快速启动**: 查看 `../QUICK_START.md`
-3. **完整实现**: 查看 `09_complete_summary.md`
-4. **维护规则**: 查看 `MAINTENANCE_RULES.md`
-5. **文档索引**: 查看本文件
+2. **自动创建公司**: 查看 **[11_company_auto_creation.md](11_company_auto_creation.md)** ⭐
+3. **实扣停车费**: 查看 **[12_parking_fee_management.md](12_parking_fee_management.md)** ⭐
+4. **Excel导入修复**: 查看 **[13_excel_import_fix.md](13_excel_import_fix.md)** ⭐
+5. **快速启动**: 查看 `../QUICK_START.md`
+6. **完整实现**: 查看 `09_complete_summary.md`
+7. **维护规则**: 查看 `MAINTENANCE_RULES.md`
+8. **文档索引**: 查看本文件
 
 ---
 
-**最后更新**: 2026-01-06
-**文档版本**: v1.1.0
-**核心文档**: 11 个
+**最后更新**: 2026-01-07
+**文档版本**: v1.4.0
+**核心文档**: 14 个
 **维护文档**: 2 个
 **临时目录**: 2 个 (temp/, WIP/)
 
-**新增**: PDF_DISPLAY_SOLUTION.md - PDF 显示完整解决方案
+**新增**:
+- PDF_DISPLAY_SOLUTION.md - PDF 显示完整解决方案
+- 11_company_auto_creation.md - 自动创建公司功能
+- 12_parking_fee_management.md - 实扣停车费管理
+- 13_excel_import_fix.md - Excel导入问题修复

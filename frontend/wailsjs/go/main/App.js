@@ -110,6 +110,54 @@ export function Logout() {
   return window['go']['main']['App']['Logout']();
 }
 
+export function ParkingFeeBatchCreate(arg1) {
+  return window['go']['main']['App']['ParkingFeeBatchCreate'](arg1);
+}
+
+export function ParkingFeeBatchUpdate(arg1) {
+  return window['go']['main']['App']['ParkingFeeBatchUpdate'](arg1);
+}
+
+export function ParkingFeeCreateManual(arg1) {
+  return window['go']['main']['App']['ParkingFeeCreateManual'](arg1);
+}
+
+export function ParkingFeeDeleteByCompany(arg1) {
+  return window['go']['main']['App']['ParkingFeeDeleteByCompany'](arg1);
+}
+
+export function ParkingFeeDeleteRecord(arg1) {
+  return window['go']['main']['App']['ParkingFeeDeleteRecord'](arg1);
+}
+
+export function ParkingFeeGetCompanyMonthlyData(arg1, arg2) {
+  return window['go']['main']['App']['ParkingFeeGetCompanyMonthlyData'](arg1, arg2);
+}
+
+export function ParkingFeeGetCompanyMonthlySummary(arg1) {
+  return window['go']['main']['App']['ParkingFeeGetCompanyMonthlySummary'](arg1);
+}
+
+export function ParkingFeeGetRecords(arg1, arg2) {
+  return window['go']['main']['App']['ParkingFeeGetRecords'](arg1, arg2);
+}
+
+export function ParkingFeeGetSummary(arg1) {
+  return window['go']['main']['App']['ParkingFeeGetSummary'](arg1);
+}
+
+export function ParkingFeeImportExcel(arg1, arg2) {
+  return window['go']['main']['App']['ParkingFeeImportExcel'](arg1, arg2);
+}
+
+export function ParkingFeeParseExcel(arg1) {
+  return window['go']['main']['App']['ParkingFeeParseExcel'](arg1);
+}
+
+export function ParkingFeeRemoveDuplicates() {
+  return window['go']['main']['App']['ParkingFeeRemoveDuplicates']();
+}
+
 export function ReparseStatementFile(arg1) {
   return window['go']['main']['App']['ReparseStatementFile'](arg1);
 }

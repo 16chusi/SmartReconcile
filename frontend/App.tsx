@@ -6,7 +6,7 @@ import { TransactionList } from './pages/TransactionList';
 import { PrepaidParking } from './pages/PrepaidParking';
 import { FileDetail } from './pages/FileDetail';
 import { Settings } from './pages/Settings';
-import { Billing } from './pages/Billing';
+import { ParkingFee } from './pages/ParkingFee';
 import { CompanyManagement } from './pages/CompanyManagement';
 import { AppRoute } from './types';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -60,7 +60,7 @@ const AppContent: React.FC = () => {
       case AppRoute.SETTINGS:
         return <Settings />;
       case AppRoute.BILLING:
-        return <Billing />;
+        return <ParkingFee />;
       case AppRoute.COMPANIES:
         return <CompanyManagement />;
       case AppRoute.REPORTS:

@@ -57,6 +57,30 @@ export function Login(arg1:string,arg2:string):Promise<models.User>;
 
 export function Logout():Promise<void>;
 
+export function ParkingFeeBatchCreate(arg1:Array<services.CreateFeeRequest>):Promise<void>;
+
+export function ParkingFeeBatchUpdate(arg1:Array<services.CreateFeeRequest>):Promise<void>;
+
+export function ParkingFeeCreateManual(arg1:services.CreateFeeRequest):Promise<void>;
+
+export function ParkingFeeDeleteByCompany(arg1:string):Promise<void>;
+
+export function ParkingFeeDeleteRecord(arg1:number):Promise<void>;
+
+export function ParkingFeeGetCompanyMonthlyData(arg1:string,arg2:string):Promise<Record<string, Record<string, any>>>;
+
+export function ParkingFeeGetCompanyMonthlySummary(arg1:string):Promise<Array<Record<string, any>>>;
+
+export function ParkingFeeGetRecords(arg1:string,arg2:string):Promise<Array<models.ParkingFeeRecord>>;
+
+export function ParkingFeeGetSummary(arg1:string):Promise<Record<string, any>>;
+
+export function ParkingFeeImportExcel(arg1:string,arg2:Array<number>):Promise<void>;
+
+export function ParkingFeeParseExcel(arg1:Array<number>):Promise<Array<services.CreateFeeRequest>>;
+
+export function ParkingFeeRemoveDuplicates():Promise<void>;
+
 export function ReparseStatementFile(arg1:number):Promise<models.StatementFile>;
 
 export function ResetConfig():Promise<void>;

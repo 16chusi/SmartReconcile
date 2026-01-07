@@ -255,7 +255,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
       {/* 标题和操作栏 */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Typography variant="h5" fontWeight="bold">
-          对账单文件管理
+          银行对账单管理
         </Typography>
         <Stack direction="row" spacing={2}>
           <Button

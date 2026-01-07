@@ -2,8 +2,10 @@
 
 ## ⭐ 重点文档
 
-### 🎯 PDF 显示解决方案 (新增)
-- **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** - 完整实现方案
+### 🎯 核心解决方案 (新增)
+- **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** - PDF 显示完整方案
+- **[11_company_auto_creation.md](11_company_auto_creation.md)** - 自动创建公司功能
+- **[12_parking_fee_management.md](12_parking_fee_management.md)** - 实扣停车费管理
 - **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** - 快速参考卡
 
 ---
@@ -38,12 +40,16 @@
 |------|------|
 | [09_complete_summary.md](09_complete_summary.md) | 完整总结 |
 | [10_prepaid_parking.md](10_prepaid_parking.md) | 预收停车费管理 |
+| [11_company_auto_creation.md](11_company_auto_creation.md) | 自动创建公司 ⭐ |
+| [12_parking_fee_management.md](12_parking_fee_management.md) | 实扣停车费管理 ⭐ |
 | [CLEANUP_SUMMARY.md](CLEANUP_SUMMARY.md) | 清理记录 |
 
 ### 🎯 核心解决方案
 | 文档 | 说明 |
 |------|------|
 | **[PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)** | ⭐ **PDF 显示完整方案** |
+| **[11_company_auto_creation.md](11_company_auto_creation.md)** | ⭐ **自动创建公司** |
+| **[12_parking_fee_management.md](12_parking_fee_management.md)** | ⭐ **实扣停车费管理** |
 | **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** | ⭐ **快速参考卡** |
 
 ---
@@ -52,6 +58,8 @@
 
 ### 我想...
 - **解决 PDF 无法显示** → [PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)
+- **自动创建公司功能** → [11_company_auto_creation.md](11_company_auto_creation.md)
+- **管理实扣停车费** → [12_parking_fee_management.md](12_parking_fee_management.md)
 - **快速启动应用** → [../QUICK_START.md](../QUICK_START.md)
 - **了解项目架构** → [02_architecture.md](02_architecture.md)
 - **查看 API 接口** → [06_model_api.md](06_model_api.md)
@@ -62,7 +70,7 @@
 
 ## 📊 文档统计
 
-- **核心文档**: 11 个
+- **核心文档**: 13 个
 - **维护文档**: 2 个
 - **临时目录**: 2 个 (temp/, WIP/)
 - **最后更新**: 2026-01-07

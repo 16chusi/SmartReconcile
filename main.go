@@ -92,7 +92,7 @@ func main() {
 
 	// Create application with options
 	err := wails.Run(&options.App{
-		Title:  "SmartReconcile",
+		Title:  "智能对账",
 		Width:  1366,
 		Height: 900,
 		AssetServer: &assetserver.Options{

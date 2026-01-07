@@ -11,13 +11,15 @@ import (
 
 // TransactionService 交易记录服务
 type TransactionService struct {
-	db *storage.DatabaseManager
+	db             *storage.DatabaseManager
+	companyService *CompanyService
 }
 
 // NewTransactionService 创建交易服务
-func NewTransactionService(db *storage.DatabaseManager) *TransactionService {
+func NewTransactionService(db *storage.DatabaseManager, companyService *CompanyService) *TransactionService {
 	return &TransactionService{
-		db: db,
+		db:             db,
+		companyService: companyService,
 	}
 }
 
@@ -119,17 +121,20 @@ func (s *TransactionService) extractCompanyName(notes string) string {
 	return ""
 }
 
-// findCompanyByName 根据公司名称查找公司ID
+// findCompanyByName 根据公司名称查找公司ID，如果不存在则自动创建
 func (s *TransactionService) findCompanyByName(companyName string, userID uint) *uint {
-	// 这里需要依赖公司管理模块
-	// 暂时返回nil,后续可以集成
-	// 如果有公司管理模块,可以这样实现:
-	// var company models.Company
-	// err := s.db.DB.Where("name = ? AND user_id = ?", companyName, userID).First(&company).Error
-	// if err == nil {
-	//     return &company.ID
-	// }
-	return nil
+	if companyName == "" {
+		return nil
+	}
+
+	// 使用 CompanyService 自动创建公司（如果不存在）
+	company, err := s.companyService.AutoCreateCompany(userID, companyName)
+	if err != nil {
+		// 创建失败，返回 nil
+		return nil
+	}
+
+	return &company.ID
 }
 
 // GetTransactions 获取交易记录列表

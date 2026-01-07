@@ -27,6 +27,7 @@ type App struct {
 	modelConfigHandler    *handlers.ModelConfigHandler
 	statementHandler      *handlers.StatementHandler
 	prepaidParkingHandler *handlers.PrepaidParkingHandler
+	parkingFeeHandler     *handlers.ParkingFeeHandler
 }
 
 // NewApp creates a new App application struct
@@ -84,6 +85,9 @@ func (a *App) startup(ctx context.Context) {
 		panic(fmt.Sprintf("预收停车费处理器初始化失败: %v", err))
 	}
 	a.prepaidParkingHandler = prepaidParkingHandler
+
+	// 初始化实扣停车费处理器
+	a.parkingFeeHandler = handlers.NewParkingFeeHandler(db)
 
 	// 初始化默认数据
 	if err := db.InitializeDefaultData(); err != nil {
@@ -369,6 +373,112 @@ func (a *App) GetAvailableTransactions() ([]models.BankTransaction, error) {
 func (a *App) GetPrepaidParkingDetailsByCompany(consumptionCompanyName string, filter models.PrepaidParkingFilter) ([]models.BankTransaction, error) {
 	log.Printf("[App GetPrepaidParkingDetailsByCompany] Called: %s", consumptionCompanyName)
 	return a.prepaidParkingHandler.GetDetailsByConsumptionCompany(1, consumptionCompanyName, filter)
+}
+
+// ==================== 实扣停车费服务 (委托给 ParkingFeeHandler) ====================
+
+// ParkingFeeImportExcel 导入Excel/CSV文件
+func (a *App) ParkingFeeImportExcel(month string, fileData []byte) error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	return a.parkingFeeHandler.ImportExcel(currentUser.ID, month, fileData)
+}
+
+// ParkingFeeCreateManual 手动创建单条记录
+func (a *App) ParkingFeeCreateManual(req services.CreateFeeRequest) error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	return a.parkingFeeHandler.CreateManual(currentUser.ID, req)
+}
+
+// ParkingFeeBatchCreate 批量创建记录
+func (a *App) ParkingFeeBatchCreate(reqs []services.CreateFeeRequest) error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	return a.parkingFeeHandler.BatchCreate(currentUser.ID, reqs)
+}
+
+// ParkingFeeBatchUpdate 批量更新记录
+func (a *App) ParkingFeeBatchUpdate(reqs []services.CreateFeeRequest) error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	return a.parkingFeeHandler.BatchUpdate(currentUser.ID, reqs)
+}
+
+// ParkingFeeGetRecords 获取记录列表
+func (a *App) ParkingFeeGetRecords(month string, companyName string) ([]models.ParkingFeeRecord, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.parkingFeeHandler.GetRecords(currentUser.ID, month, companyName)
+}
+
+// ParkingFeeGetCompanyMonthlySummary 获取公司维度的月度汇总
+func (a *App) ParkingFeeGetCompanyMonthlySummary(year string) ([]map[string]interface{}, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.parkingFeeHandler.GetCompanyMonthlySummary(currentUser.ID, year)
+}
+
+// ParkingFeeGetSummary 获取汇总数据
+func (a *App) ParkingFeeGetSummary(month string) (map[string]interface{}, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.parkingFeeHandler.GetSummary(currentUser.ID, month)
+}
+
+// ParkingFeeDeleteRecord 删除单条记录
+func (a *App) ParkingFeeDeleteRecord(id uint) error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	return a.parkingFeeHandler.DeleteRecord(currentUser.ID, id)
+}
+
+// ParkingFeeDeleteByCompany 删除某公司的所有记录
+func (a *App) ParkingFeeDeleteByCompany(companyName string) error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	return a.parkingFeeHandler.DeleteByCompany(currentUser.ID, companyName)
+}
+
+// ParkingFeeParseExcel 纯解析Excel/CSV文件，返回解析结果
+func (a *App) ParkingFeeParseExcel(fileData []byte) ([]services.CreateFeeRequest, error) {
+	return a.parkingFeeHandler.ParseExcelFile(fileData)
+}
+
+// ParkingFeeGetCompanyMonthlyData 获取指定公司和年份的月度数据（用于编辑）
+func (a *App) ParkingFeeGetCompanyMonthlyData(companyName string, year string) (map[string]map[string]interface{}, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.parkingFeeHandler.GetCompanyMonthlyData(currentUser.ID, companyName, year)
+}
+
+// ParkingFeeRemoveDuplicates 清理重复记录
+func (a *App) ParkingFeeRemoveDuplicates() error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	return a.parkingFeeHandler.RemoveDuplicates(currentUser.ID)
 }
 
 // ==================== 示例方法（保留） ====================

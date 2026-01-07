@@ -11,20 +11,23 @@ import (
 )
 
 type FileService struct {
-	db          *storage.DatabaseManager
-	fileManager *storage.FileManager
-	pdfParser   *PDFParserService
-	validation  *ValidationService
-	transaction *TransactionService
+	db             *storage.DatabaseManager
+	fileManager    *storage.FileManager
+	pdfParser      *PDFParserService
+	validation     *ValidationService
+	transaction    *TransactionService
+	companyService *CompanyService
 }
 
 func NewFileService(db *storage.DatabaseManager) *FileService {
+	companyService := NewCompanyService(db)
 	return &FileService{
-		db:          db,
-		fileManager: storage.NewFileManager(db),
-		pdfParser:   NewPDFParserService(),
-		validation:  NewValidationService(),
-		transaction: NewTransactionService(db),
+		db:             db,
+		fileManager:    storage.NewFileManager(db),
+		pdfParser:      NewPDFParserService(),
+		validation:     NewValidationService(),
+		companyService: companyService,
+		transaction:    NewTransactionService(db, companyService),
 	}
 }
 
