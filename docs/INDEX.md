@@ -37,6 +37,7 @@
 | 文档 | 说明 |
 |------|------|
 | [09_complete_summary.md](09_complete_summary.md) | 完整总结 |
+| [10_prepaid_parking.md](10_prepaid_parking.md) | 预收停车费管理 |
 | [CLEANUP_SUMMARY.md](CLEANUP_SUMMARY.md) | 清理记录 |
 
 ### 🎯 核心解决方案
@@ -54,6 +55,7 @@
 - **快速启动应用** → [../QUICK_START.md](../QUICK_START.md)
 - **了解项目架构** → [02_architecture.md](02_architecture.md)
 - **查看 API 接口** → [06_model_api.md](06_model_api.md)
+- **管理预收停车费** → [10_prepaid_parking.md](10_prepaid_parking.md)
 - **维护文档** → [MAINTENANCE_RULES.md](MAINTENANCE_RULES.md)
 
 ---
@@ -63,7 +65,7 @@
 - **核心文档**: 11 个
 - **维护文档**: 2 个
 - **临时目录**: 2 个 (temp/, WIP/)
-- **最后更新**: 2026-01-06
+- **最后更新**: 2026-01-07
 
 ---
 

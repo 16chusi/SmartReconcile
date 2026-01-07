@@ -3,11 +3,11 @@ export enum AppRoute {
   STATEMENTS = 'statements', // Reconciliation (Aggregated)
   FILES = 'files',           // Raw Statement Files
   FILE_DETAIL = 'file_detail', // File Detail View
-  TRANSACTIONS = 'transactions', // Renamed UI to "预收停车费"
+  TRANSACTIONS = 'transactions', // 预收停车费 (Prepaid Parking Fee Management)
   SETTINGS = 'settings',
-  BILLING = 'billing',       // Renamed UI to "实扣停车费"
-  COMPANIES = 'companies',   // New Company Management
-  REPORTS = 'reports',       // New Report Management
+  BILLING = 'billing',       // 实扣停车费 (Actual Deducted Parking Fee)
+  COMPANIES = 'companies',   // Company Management
+  REPORTS = 'reports',       // Report Management
 }
 
 // Auth Types
@@ -305,4 +305,67 @@ export interface SystemAlert {
   time: string;
   status: 'pending' | 'resolved';
   companyId?: string; // Optional link to company
+}
+
+// ==================== 预收停车费类型定义 ====================
+
+// 预收停车费记录（直接映射 bank_transactions）
+export interface PrepaidParkingRecord {
+  id: number;
+  userId: number;
+  fileId: number;
+  sequenceNo: string;
+  bookingDate: string;           // 日期 (YYYY-MM-DD)
+  companyName: string;           // 缴费公司名称
+  companyID?: number;            // 消费公司ID (可为空)
+  creditAmount: number;          // 预收金额
+  details: string;               // 交易详情
+  notes?: string;                // 备注
+  referenceNo: string;           // 参考号
+  bookingDateOriginal: string;   // 原始日期 (YYYYMMDD)
+  detailsOriginal: string;       // 原始详情
+  updatedAt: string;             // 更新时间
+}
+
+export interface PrepaidParkingFilter {
+  consumptionCompanyId?: number;
+  consumptionCompanyName?: string;
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CompanySummary {
+  companyId: number;
+  companyName: string;
+  totalAmount: number;
+  count: number;
+  lastPaymentDate: string;
+}
+
+export interface PrepaidParkingSummary {
+  totalAmount: number;
+  totalCount: number;
+  companySummaries: CompanySummary[];
+}
+
+export interface PrepaidParkingListResponse {
+  list: PrepaidParkingRecord[];
+  summary: PrepaidParkingSummary;
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+  };
+}
+
+export interface PrepaidParkingDetailResponse {
+  record: PrepaidParkingRecord;
+  consumptionDetails: BankTransaction[]; // 同一公司同一天的借方记录
+}
+
+export interface UpdateConsumptionRequest {
+  consumptionCompanyID: number;
+  notes?: string;
 }

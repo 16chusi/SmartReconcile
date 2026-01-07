@@ -4,7 +4,9 @@ import {
   LLMConfig, AppConfig, DashboardStats, ChangePasswordParams,
   Config, WindowConfig, LogConfig, AppSettings, UISettings, SecurityConfig, ExportConfig,
   ModelConfig, CreateModelConfig, UpdateModelConfig, ModelType,
-  TransactionFilters, ValidationResult
+  TransactionFilters, ValidationResult,
+  PrepaidParkingFilter, PrepaidParkingListResponse, PrepaidParkingDetailResponse,
+  PrepaidParkingRecord
 } from '../../types';
 
 // 1. 认证服务接口
@@ -166,4 +168,22 @@ export interface IModelConfigService {
   // 模型测试与管理
   testModel(id: number): Promise<{ success: boolean; message?: string }>;
   setDefaultModel(id: number): Promise<void>;
+}
+
+// 12. 预收停车费服务接口 (PrepaidParkingService)
+export interface IPrepaidParkingService {
+  // 获取列表
+  getList(filter: PrepaidParkingFilter): Promise<PrepaidParkingListResponse>;
+
+  // 获取详情
+  getDetail(id: number): Promise<PrepaidParkingDetailResponse>;
+
+  // 更新消费公司
+  updateConsumptionCompany(id: number, consumptionCompanyID: number, notes?: string): Promise<PrepaidParkingRecord>;
+
+  // 获取可用于创建预收停车费的原始交易记录（所有文件）
+  getAvailableTransactions(): Promise<BankTransaction[]>;
+
+  // 获取指定消费公司的所有明细记录（贷方记录 - 充值记录）
+  getDetailsByConsumptionCompany(consumptionCompanyName: string, filter: PrepaidParkingFilter): Promise<BankTransaction[]>;
 }

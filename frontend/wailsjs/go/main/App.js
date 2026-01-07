@@ -30,6 +30,10 @@ export function ExportStatementFile(arg1) {
   return window['go']['main']['App']['ExportStatementFile'](arg1);
 }
 
+export function GetAvailableTransactions() {
+  return window['go']['main']['App']['GetAvailableTransactions']();
+}
+
 export function GetCompanies(arg1) {
   return window['go']['main']['App']['GetCompanies'](arg1);
 }
@@ -60,6 +64,18 @@ export function GetModels(arg1) {
 
 export function GetModelsByType(arg1, arg2) {
   return window['go']['main']['App']['GetModelsByType'](arg1, arg2);
+}
+
+export function GetPrepaidParkingDetail(arg1) {
+  return window['go']['main']['App']['GetPrepaidParkingDetail'](arg1);
+}
+
+export function GetPrepaidParkingDetailsByCompany(arg1, arg2) {
+  return window['go']['main']['App']['GetPrepaidParkingDetailsByCompany'](arg1, arg2);
+}
+
+export function GetPrepaidParkingList(arg1) {
+  return window['go']['main']['App']['GetPrepaidParkingList'](arg1);
 }
 
 export function GetStatementFile(arg1) {
@@ -128,6 +144,10 @@ export function UpdateConfig(arg1) {
 
 export function UpdateModel(arg1, arg2, arg3) {
   return window['go']['main']['App']['UpdateModel'](arg1, arg2, arg3);
+}
+
+export function UpdatePrepaidParkingConsumption(arg1, arg2, arg3) {
+  return window['go']['main']['App']['UpdatePrepaidParkingConsumption'](arg1, arg2, arg3);
 }
 
 export function UploadStatementFile(arg1, arg2) {

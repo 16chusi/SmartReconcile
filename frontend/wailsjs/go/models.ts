@@ -137,6 +137,26 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class CompanySummary {
+	    companyId: number;
+	    companyName: string;
+	    totalAmount: number;
+	    count: number;
+	    lastPaymentDate: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompanySummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.companyId = source["companyId"];
+	        this.companyName = source["companyName"];
+	        this.totalAmount = source["totalAmount"];
+	        this.count = source["count"];
+	        this.lastPaymentDate = source["lastPaymentDate"];
+	    }
+	}
 	export class ExportConfig {
 	    defaultFormat: string;
 	    exportPath: string;
@@ -358,6 +378,203 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class Pagination {
+	    page: number;
+	    pageSize: number;
+	    total: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Pagination(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.page = source["page"];
+	        this.pageSize = source["pageSize"];
+	        this.total = source["total"];
+	    }
+	}
+	export class PrepaidParkingRecord {
+	    id: number;
+	    userId: number;
+	    fileId: number;
+	    sequenceNo: string;
+	    bookingDate: string;
+	    companyName: string;
+	    companyID?: number;
+	    creditAmount: number;
+	    details: string;
+	    notes: string;
+	    referenceNo: string;
+	    bookingDateOriginal: string;
+	    detailsOriginal: string;
+	    // Go type: time
+	    updatedAt: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new PrepaidParkingRecord(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.userId = source["userId"];
+	        this.fileId = source["fileId"];
+	        this.sequenceNo = source["sequenceNo"];
+	        this.bookingDate = source["bookingDate"];
+	        this.companyName = source["companyName"];
+	        this.companyID = source["companyID"];
+	        this.creditAmount = source["creditAmount"];
+	        this.details = source["details"];
+	        this.notes = source["notes"];
+	        this.referenceNo = source["referenceNo"];
+	        this.bookingDateOriginal = source["bookingDateOriginal"];
+	        this.detailsOriginal = source["detailsOriginal"];
+	        this.updatedAt = this.convertValues(source["updatedAt"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class PrepaidParkingDetailResponse {
+	    record: PrepaidParkingRecord;
+	    consumptionDetails: BankTransaction[];
+	
+	    static createFrom(source: any = {}) {
+	        return new PrepaidParkingDetailResponse(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.record = this.convertValues(source["record"], PrepaidParkingRecord);
+	        this.consumptionDetails = this.convertValues(source["consumptionDetails"], BankTransaction);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class PrepaidParkingFilter {
+	    ConsumptionCompanyID?: number;
+	    ConsumptionCompanyName: string;
+	    StartDate: string;
+	    EndDate: string;
+	    Page: number;
+	    PageSize: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new PrepaidParkingFilter(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ConsumptionCompanyID = source["ConsumptionCompanyID"];
+	        this.ConsumptionCompanyName = source["ConsumptionCompanyName"];
+	        this.StartDate = source["StartDate"];
+	        this.EndDate = source["EndDate"];
+	        this.Page = source["Page"];
+	        this.PageSize = source["PageSize"];
+	    }
+	}
+	export class PrepaidParkingSummary {
+	    totalAmount: number;
+	    totalCount: number;
+	    companySummaries: CompanySummary[];
+	
+	    static createFrom(source: any = {}) {
+	        return new PrepaidParkingSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.totalAmount = source["totalAmount"];
+	        this.totalCount = source["totalCount"];
+	        this.companySummaries = this.convertValues(source["companySummaries"], CompanySummary);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class PrepaidParkingListResponse {
+	    list: PrepaidParkingRecord[];
+	    summary: PrepaidParkingSummary;
+	    pagination: Pagination;
+	
+	    static createFrom(source: any = {}) {
+	        return new PrepaidParkingListResponse(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.list = this.convertValues(source["list"], PrepaidParkingRecord);
+	        this.summary = this.convertValues(source["summary"], PrepaidParkingSummary);
+	        this.pagination = this.convertValues(source["pagination"], Pagination);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
 	
 	export class StatementFile {
 	    id: number;

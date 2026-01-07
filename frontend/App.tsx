@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { FileManagement } from './pages/FileManagement';
 import { TransactionList } from './pages/TransactionList';
+import { PrepaidParking } from './pages/PrepaidParking';
 import { FileDetail } from './pages/FileDetail';
 import { Settings } from './pages/Settings';
 import { Billing } from './pages/Billing';
@@ -32,7 +33,7 @@ const AppContent: React.FC = () => {
   }
 
   const handleNavigate = (route: AppRoute, data?: any) => {
-    if ((route === AppRoute.TRANSACTIONS || route === AppRoute.FILE_DETAIL) && data?.fileId) {
+    if (route === AppRoute.FILE_DETAIL && data?.fileId) {
       setFileId(data.fileId);
     } else {
       setFileId(undefined);
@@ -55,7 +56,7 @@ const AppContent: React.FC = () => {
         }
         return <FileDetail fileId={fileId} onBack={() => handleNavigate(AppRoute.FILES)} />;
       case AppRoute.TRANSACTIONS:
-        return <TransactionList fileId={fileId} />;
+        return <PrepaidParking />;
       case AppRoute.SETTINGS:
         return <Settings />;
       case AppRoute.BILLING:

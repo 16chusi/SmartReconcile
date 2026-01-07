@@ -17,6 +17,8 @@ export function DeleteStatementFile(arg1:number):Promise<void>;
 
 export function ExportStatementFile(arg1:number):Promise<string>;
 
+export function GetAvailableTransactions():Promise<Array<models.BankTransaction>>;
+
 export function GetCompanies(arg1:string):Promise<Array<models.Company>>;
 
 export function GetCompany(arg1:number):Promise<models.Company>;
@@ -32,6 +34,12 @@ export function GetModel(arg1:number,arg2:number):Promise<models.ModelConfig>;
 export function GetModels(arg1:number):Promise<Array<models.ModelConfig>>;
 
 export function GetModelsByType(arg1:number,arg2:string):Promise<Array<models.ModelConfig>>;
+
+export function GetPrepaidParkingDetail(arg1:number):Promise<models.PrepaidParkingDetailResponse>;
+
+export function GetPrepaidParkingDetailsByCompany(arg1:string,arg2:models.PrepaidParkingFilter):Promise<Array<models.BankTransaction>>;
+
+export function GetPrepaidParkingList(arg1:models.PrepaidParkingFilter):Promise<models.PrepaidParkingListResponse>;
 
 export function GetStatementFile(arg1:number):Promise<models.StatementFile>;
 
@@ -66,6 +74,8 @@ export function UpdateCompany(arg1:number,arg2:Record<string, any>):Promise<mode
 export function UpdateConfig(arg1:Record<string, any>):Promise<void>;
 
 export function UpdateModel(arg1:number,arg2:number,arg3:Record<string, any>):Promise<models.ModelConfig>;
+
+export function UpdatePrepaidParkingConsumption(arg1:number,arg2:number,arg3:string):Promise<models.PrepaidParkingRecord>;
 
 export function UploadStatementFile(arg1:Array<number>,arg2:string):Promise<models.StatementFile>;
 

@@ -7,6 +7,7 @@ import (
 	"SmartReconcile/internal/storage"
 	"context"
 	"fmt"
+	"log"
 	"os"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -19,12 +20,13 @@ type App struct {
 	configManager *storage.ConfigManager
 
 	// Handler 层（对外暴露的方法）
-	authHandler        *handlers.AuthHandler
-	fileHandler        *handlers.FileHandler
-	companyHandler     *handlers.CompanyHandler
-	configHandler      *handlers.ConfigHandler
-	modelConfigHandler *handlers.ModelConfigHandler
-	statementHandler   *handlers.StatementHandler
+	authHandler           *handlers.AuthHandler
+	fileHandler           *handlers.FileHandler
+	companyHandler        *handlers.CompanyHandler
+	configHandler         *handlers.ConfigHandler
+	modelConfigHandler    *handlers.ModelConfigHandler
+	statementHandler      *handlers.StatementHandler
+	prepaidParkingHandler *handlers.PrepaidParkingHandler
 }
 
 // NewApp creates a new App application struct
@@ -75,6 +77,13 @@ func (a *App) startup(ctx context.Context) {
 		panic(fmt.Sprintf("对账单处理器初始化失败: %v", err))
 	}
 	a.statementHandler = statementHandler
+
+	// 初始化预收停车费处理器
+	prepaidParkingHandler, err := handlers.NewPrepaidParkingHandler(db)
+	if err != nil {
+		panic(fmt.Sprintf("预收停车费处理器初始化失败: %v", err))
+	}
+	a.prepaidParkingHandler = prepaidParkingHandler
 
 	// 初始化默认数据
 	if err := db.InitializeDefaultData(); err != nil {
@@ -330,6 +339,36 @@ func (a *App) ShowMessageDialog(title string, message string, dialogType string)
 		Message: message,
 		Type:    wailsType,
 	})
+}
+
+// ==================== 预收停车费服务 (委托给 PrepaidParkingHandler) ====================
+
+// GetPrepaidParkingList 获取预收停车费列表
+func (a *App) GetPrepaidParkingList(filter models.PrepaidParkingFilter) (*models.PrepaidParkingListResponse, error) {
+	log.Printf("[App GetPrepaidParkingList] Called with filter: %+v", filter)
+	return a.prepaidParkingHandler.GetList(1, filter)
+}
+
+// GetPrepaidParkingDetail 获取预收停车费详情
+func (a *App) GetPrepaidParkingDetail(id uint) (*models.PrepaidParkingDetailResponse, error) {
+	return a.prepaidParkingHandler.GetDetail(1, id)
+}
+
+// UpdatePrepaidParkingConsumption 更新消费公司
+func (a *App) UpdatePrepaidParkingConsumption(id uint, consumptionCompanyID uint, notes string) (*models.PrepaidParkingRecord, error) {
+	return a.prepaidParkingHandler.UpdateConsumptionCompany(1, id, consumptionCompanyID, notes)
+}
+
+// GetAvailableTransactions 获取可用于创建预收停车费的原始交易记录（所有文件）
+func (a *App) GetAvailableTransactions() ([]models.BankTransaction, error) {
+	log.Printf("[App GetAvailableTransactions] Called")
+	return a.prepaidParkingHandler.GetAvailableTransactions(1)
+}
+
+// GetPrepaidParkingDetailsByCompany 获取指定消费公司的所有明细记录
+func (a *App) GetPrepaidParkingDetailsByCompany(consumptionCompanyName string, filter models.PrepaidParkingFilter) ([]models.BankTransaction, error) {
+	log.Printf("[App GetPrepaidParkingDetailsByCompany] Called: %s", consumptionCompanyName)
+	return a.prepaidParkingHandler.GetDetailsByConsumptionCompany(1, consumptionCompanyName, filter)
 }
 
 // ==================== 示例方法（保留） ====================
