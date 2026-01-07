@@ -24,6 +24,7 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  TablePagination,
 } from '@mui/material';
 import {
   Search as SearchIcon,
@@ -110,6 +111,15 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
   const [loading, setLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
 
+  // Pagination state
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(15);
+
+  // Reset pagination when details change
+  useEffect(() => {
+    setPage(0);
+  }, [details]);
+
   const handleEditClick = (record: BankTransaction) => {
     setEditingRecord(record);
     setConsumptionCompanyID(record.companyId || 0);
@@ -133,7 +143,6 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
   };
 
   const handleDialogClose = () => {
-    // 只有点击取消或关闭按钮时才关闭，点击背景不关闭
     setDialogOpen(false);
     setEditingRecord(null);
   };
@@ -142,7 +151,19 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
     onClose();
   };
 
+  const handleChangePage = (event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
   if (!open) return null;
+
+  // Paginated details
+  const paginatedDetails = details.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   return (
     <>
@@ -150,7 +171,7 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
         anchor="right"
         open={open}
         onClose={handleDrawerClose}
-        PaperProps={{ sx: { width: { xs: '100%', sm: 600 }, maxWidth: '100%' } }}
+        PaperProps={{ sx: { width: { xs: '100%', sm: 700 }, maxWidth: '100%' } }}
       >
         <Box sx={{ width: '100%', p: 3 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
@@ -182,14 +203,14 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {details.length === 0 ? (
+                  {paginatedDetails.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} align="center" sx={{ p: 3 }}>
                         <Typography color="text.secondary">暂无明细数据</Typography>
                       </TableCell>
                     </TableRow>
                   ) : (
-                    details.map((record) => (
+                    paginatedDetails.map((record) => (
                       <TableRow key={record.id} hover>
                         <TableCell>{record.bookingDate}</TableCell>
                         <TableCell>
@@ -199,9 +220,11 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
                         </TableCell>
                         <TableCell>{record.companyName}</TableCell>
                         <TableCell>
-                          <Typography variant="body2" noWrap sx={{ maxWidth: 150 }}>
-                            {record.details}
-                          </Typography>
+                          <Tooltip title={record.details}>
+                            <Typography variant="body2" noWrap sx={{ maxWidth: 180 }}>
+                              {record.details}
+                            </Typography>
+                          </Tooltip>
                         </TableCell>
                         <TableCell>
                           <Tooltip title="修改消费公司">
@@ -220,6 +243,16 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
                 </TableBody>
               </Table>
             </TableContainer>
+            <TablePagination
+              rowsPerPageOptions={[15, 30, 50]}
+              component="div"
+              count={details.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handleChangePage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+              labelRowsPerPage="每页行数:"
+            />
           </Paper>
         </Box>
       </Drawer>
@@ -228,19 +261,14 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
       <Dialog
         open={dialogOpen}
         onClose={(event, reason) => {
-          // 只有通过 ESC 键或点击背景时才阻止关闭
-          // 通过按钮调用 handleDialogClose 时会正常关闭
-          if (reason === 'backdropClick') {
-            return; // 不关闭
-          }
-          if (reason === 'escapeKeyDown') {
-            return; // 不关闭（已通过 disableEscapeKeyDown 禁用）
+          if (reason === 'backdropClick' || reason === 'escapeKeyDown') {
+            return;
           }
           handleDialogClose();
         }}
         maxWidth="sm"
         fullWidth
-        disableEscapeKeyDown  // 禁用ESC键关闭
+        disableEscapeKeyDown
       >
         <DialogTitle>修改消费公司</DialogTitle>
         <DialogContent>
@@ -314,6 +342,88 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
   );
 });
 
+interface SummaryTableProps {
+  summaries: PrepaidParkingSummary['companySummaries'];
+  loading: boolean;
+  onOpenDetail: (companyName: string) => void;
+}
+
+const SummaryTable: React.FC<SummaryTableProps> = React.memo(({ summaries, loading, onOpenDetail }) => {
+  return (
+    <Paper sx={{ width: '100%', overflow: 'hidden' }}>
+      <TableContainer sx={{ maxHeight: 'calc(100vh - 450px)' }}>
+        <Table stickyHeader>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>序号</TableCell>
+              <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>消费公司</TableCell>
+              <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>充值金额合计</TableCell>
+              <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>笔数</TableCell>
+              <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>最后缴费日期</TableCell>
+              <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>操作</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ p: 4 }}>
+                  <Typography color="text.secondary">加载中...</Typography>
+                </TableCell>
+              </TableRow>
+            ) : summaries.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ p: 4 }}>
+                  <Typography color="text.secondary">
+                    暂无数据，请先上传对账单或调整筛选条件
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              summaries.map((comp, idx) => (
+                <TableRow
+                  key={comp.companyId || comp.companyName}
+                  hover
+                  sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                >
+                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell>
+                    <Typography variant="body2" fontWeight="medium">
+                      {comp.companyName}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography color="success.main" fontWeight="bold">
+                      ¥{formatAmount(comp.totalAmount)}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>{comp.count}</TableCell>
+                  <TableCell>
+                    <Typography variant="body2" color="text.secondary">
+                      {comp.lastPaymentDate || '-'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Tooltip title="查看明细">
+                      <IconButton
+                        size="small"
+                        onClick={() => onOpenDetail(comp.companyName)}
+                        color="primary"
+                      >
+                        <VisibilityIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Paper>
+  );
+});
+
+
 export const PrepaidParking: React.FC = () => {
   // 状态定义
   const [summary, setSummary] = useState<PrepaidParkingSummary>({
@@ -323,8 +433,9 @@ export const PrepaidParking: React.FC = () => {
   });
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
-  // 筛选条件 - 默认当前月
+  // 筛选条件 - 默认当月
   const defaultStartDate = '2025-12-01';
   const defaultEndDate = '2025-12-31';
 
@@ -333,7 +444,7 @@ export const PrepaidParking: React.FC = () => {
     startDate: defaultStartDate,
     endDate: defaultEndDate,
     page: 1,
-    pageSize: 20,
+    pageSize: 1000, // 获取所有汇总，前端分页或滚动
   });
 
   const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
@@ -342,46 +453,63 @@ export const PrepaidParking: React.FC = () => {
 
   // 防抖计时器引用
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+  // Ref for stable callbacks
+  const filtersRef = useRef(filters);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
 
-  // 数据加载函数
-  const loadData = useCallback(async () => {
-    // 清除之前的防抖计时器
+  // 加载汇总数据函数 (防抖)
+  const loadSummaryData = useCallback(async (currentFilters: PrepaidParkingFilter) => {
     if (debounceTimer.current) {
       clearTimeout(debounceTimer.current);
     }
+    debounceTimer.current = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const summaryResult = await services.prepaidParking.getList(currentFilters);
+        setSummary(summaryResult.summary);
+      } catch (err) {
+        console.error('加载汇总数据失败:', err);
+        await ShowMessageDialog('错误', `加载汇总数据失败: ${err}`, 'error');
+      } finally {
+        setLoading(false);
+        setInitialLoading(false);
+      }
+    }, 250); // 增加防抖时间
+  }, []);
 
-    return new Promise<void>((resolve) => {
-      debounceTimer.current = setTimeout(async () => {
-        setLoading(true);
-        try {
-          // 并行加载公司列表和汇总数据
-          const [companyData, summaryResult] = await Promise.all([
-            services.company.getCompanies(''),
-            services.prepaidParking.getList(filters),
-          ]);
-
-          setCompanies(companyData);
-          setSummary(summaryResult.summary);
-        } catch (err) {
-          console.error('加载数据失败:', err);
-          await ShowMessageDialog('错误', `加载失败: ${err}`, 'error');
-        } finally {
-          setLoading(false);
-          resolve();
-        }
-      }, 100); // 100ms 防抖
-    });
-  }, [filters]);
-
-  // 初始加载和 filters 变化时重新加载
+  // 初始加载：仅加载一次公司列表，然后加载汇总数据
   useEffect(() => {
-    loadData();
+    const fetchInitialData = async () => {
+      setInitialLoading(true);
+      try {
+        const companyData = await services.company.getCompanies('');
+        setCompanies(companyData);
+        await loadSummaryData(filters);
+      } catch (err) {
+        console.error('加载初始数据失败:', err);
+        await ShowMessageDialog('错误', `加载公司列表失败: ${err}`, 'error');
+      }
+    };
+    fetchInitialData();
+
     return () => {
       if (debounceTimer.current) {
         clearTimeout(debounceTimer.current);
       }
     };
-  }, [loadData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // 确保只在挂载时运行
+
+  // filters 变化时仅重新加载汇总数据
+  useEffect(() => {
+    if (!initialLoading) {
+      loadSummaryData(filters);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, initialLoading]);
+
 
   // 处理筛选变化
   const handleFilterChange = useCallback((field: keyof PrepaidParkingFilter, value: any) => {
@@ -392,31 +520,38 @@ export const PrepaidParking: React.FC = () => {
     }));
   }, []);
 
-  // 打开详情
-  const handleOpenDetail = useCallback(async (companyName: string) => {
-    try {
-      setSelectedConsumptionCompanyName(companyName);
-      setDetailDrawerOpen(true);
+  // 手动查询按钮
+  const handleManualSearch = useCallback(() => {
+    loadSummaryData(filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
 
-      const details = await services.prepaidParking.getDetailsByConsumptionCompany(companyName, filters);
+  // 打开详情 (稳定)
+  const handleOpenDetail = useCallback(async (companyName: string) => {
+    setDetailDrawerOpen(true);
+    setSelectedConsumptionCompanyName(companyName);
+    try {
+      // 使用 ref 获取最新 filters，避免 callback 依赖
+      const details = await services.prepaidParking.getDetailsByConsumptionCompany(companyName, filtersRef.current);
       setSelectedDetails(details);
     } catch (err) {
       console.error('加载明细失败:', err);
       await ShowMessageDialog('错误', `加载明细失败: ${err}`, 'error');
     }
-  }, [filters]);
+  }, []);
 
-  // 更新消费公司
+  // 更新消费公司 (稳定)
   const handleUpdateConsumption = useCallback(async (id: number, consumptionCompanyID: number, notes?: string) => {
     await services.prepaidParking.updateConsumptionCompany(id, consumptionCompanyID, notes);
     // 重新加载数据
-    await loadData();
+    await loadSummaryData(filtersRef.current);
     // 如果详情抽屉还开着，重新加载明细
     if (detailDrawerOpen && selectedConsumptionCompanyName) {
-      const details = await services.prepaidParking.getDetailsByConsumptionCompany(selectedConsumptionCompanyName, filters);
+      const details = await services.prepaidParking.getDetailsByConsumptionCompany(selectedConsumptionCompanyName, filtersRef.current);
       setSelectedDetails(details);
     }
-  }, [loadData, detailDrawerOpen, selectedConsumptionCompanyName, filters]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailDrawerOpen, selectedConsumptionCompanyName]);
 
   return (
     <Box sx={{ p: 3 }}>
@@ -469,9 +604,10 @@ export const PrepaidParking: React.FC = () => {
           />
           <Button
             variant="contained"
-            onClick={loadData}
+            onClick={handleManualSearch}
             startIcon={<SearchIcon />}
             sx={{ minWidth: 100 }}
+            disabled={loading || initialLoading}
           >
             查询
           </Button>
@@ -479,76 +615,11 @@ export const PrepaidParking: React.FC = () => {
       </Card>
 
       {/* 汇总表格 */}
-      <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-        <TableContainer sx={{ maxHeight: 'calc(100vh - 450px)' }}>
-          <Table stickyHeader>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>序号</TableCell>
-                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>消费公司</TableCell>
-                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>充值金额合计</TableCell>
-                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>笔数</TableCell>
-                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>最后缴费日期</TableCell>
-                <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>操作</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ p: 4 }}>
-                    <Typography color="text.secondary">加载中...</Typography>
-                  </TableCell>
-                </TableRow>
-              ) : summary.companySummaries.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ p: 4 }}>
-                    <Typography color="text.secondary">
-                      暂无数据，请先上传对账单
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                summary.companySummaries.map((comp, idx) => (
-                  <TableRow
-                    key={comp.companyName + '_' + idx}
-                    hover
-                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                  >
-                    <TableCell>{idx + 1}</TableCell>
-                    <TableCell>
-                      <Typography variant="body2" fontWeight="medium">
-                        {comp.companyName}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography color="success.main" fontWeight="bold">
-                        ¥{formatAmount(comp.totalAmount)}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>{comp.count}</TableCell>
-                    <TableCell>
-                      <Typography variant="body2" color="text.secondary">
-                        {comp.lastPaymentDate || '-'}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Tooltip title="查看明细">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleOpenDetail(comp.companyName)}
-                          color="primary"
-                        >
-                          <VisibilityIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+      <SummaryTable
+        summaries={summary.companySummaries}
+        loading={loading || initialLoading}
+        onOpenDetail={handleOpenDetail}
+      />
 
       {/* 详情抽屉 */}
       <DetailDrawer
