@@ -4,7 +4,10 @@ import {
 import {
   Company, FinancialReportItem, SystemAlert
 } from '../../types';
-import { GetCompanies, GetCompany, CreateCompany, UpdateCompany, DeleteCompany } from '../../wailsjs/go/main/App';
+import {
+  GetCompanies, GetCompany, CreateCompany, UpdateCompany, DeleteCompany,
+  GetPendingAlerts, MarkAlertAsResolved, GetUnreadAlertCount
+} from '../../wailsjs/go/main/App';
 import { models } from '../../wailsjs/go/models';
 
 export class CompanyServiceImpl implements ICompanyService {
@@ -124,14 +127,50 @@ export class ReportServiceImpl implements IReportService {
 
 export class AlertServiceImpl implements IAlertService {
   async getAlerts(status?: 'pending' | 'resolved'): Promise<SystemAlert[]> {
-    throw new Error('Wails implementation pending');
+    try {
+      const alerts = await GetPendingAlerts();
+      // Filter by status if provided
+      if (status) {
+        return alerts
+          .filter(a => a.status === status)
+          .map(a => ({
+            id: a.id.toString(),
+            title: a.title,
+            message: a.message,
+            type: a.type as 'error' | 'warning' | 'info' | 'success',
+            status: a.status as 'pending' | 'resolved',
+            time: new Date(a.created_at).toLocaleString('zh-CN')
+          }));
+      }
+      return alerts.map(a => ({
+        id: a.id.toString(),
+        title: a.title,
+        message: a.message,
+        type: a.type as 'error' | 'warning' | 'info' | 'success',
+        status: a.status as 'pending' | 'resolved',
+        time: new Date(a.created_at).toLocaleString('zh-CN')
+      }));
+    } catch (error) {
+      console.error('获取告警列表失败:', error);
+      throw error;
+    }
   }
 
   async markAsResolved(id: string): Promise<void> {
-    throw new Error('Wails implementation pending');
+    try {
+      await MarkAlertAsResolved(parseInt(id));
+    } catch (error) {
+      console.error('标记告警为已解决失败:', error);
+      throw error;
+    }
   }
 
   async getUnreadCount(): Promise<number> {
-    return 0;
+    try {
+      return await GetUnreadAlertCount();
+    } catch (error) {
+      console.error('获取未读告警数量失败:', error);
+      return 0;
+    }
   }
 }

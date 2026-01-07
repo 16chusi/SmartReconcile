@@ -4,17 +4,39 @@ import (
 	"time"
 )
 
-// Alert 系统预警模型
-type Alert struct {
-	ID          uint   `gorm:"primaryKey" json:"id"`
-	UserID      uint   `gorm:"index;not null" json:"userId"`
-	Title       string `json:"title"`
-	Message     string `json:"message"`
-	Type        string `gorm:"index" json:"type"` // warning/error/info/success
-	Status      string `gorm:"default:pending" json:"status"`
-	CompanyID   *uint  `gorm:"index" json:"companyId,omitempty"`
-	ReferenceID uint   `json:"referenceId"` // 关联数据 ID
+// AlertType 告警类型
+type AlertType string
 
-	CreatedAt  time.Time  `json:"createdAt"`
-	ResolvedAt *time.Time `json:"resolvedAt,omitempty"`
+const (
+	AlertTypeWarning AlertType = "warning"
+	AlertTypeError   AlertType = "error"
+	AlertTypeInfo    AlertType = "info"
+	AlertTypeSuccess AlertType = "success"
+)
+
+// AlertStatus 告警状态
+type AlertStatus string
+
+const (
+	AlertStatusPending  AlertStatus = "pending"
+	AlertStatusResolved AlertStatus = "resolved"
+)
+
+// SystemAlert 系统告警模型
+type SystemAlert struct {
+	ID          uint        `gorm:"primaryKey" json:"id"`
+	UserID      uint        `gorm:"index;not null" json:"user_id"`
+	Title       string      `json:"title"`
+	Message     string      `json:"message"`
+	Type        AlertType   `gorm:"index" json:"type"`
+	Status      AlertStatus `gorm:"default:pending" json:"status"`
+	Source      string      `gorm:"default:system" json:"source"` // 来源: reconciliation, system, etc
+	CompanyID   *uint       `gorm:"index" json:"company_id,omitempty"`
+	ReferenceID uint        `json:"reference_id"` // 关联数据 ID
+
+	CreatedAt  time.Time  `json:"created_at"`
+	ResolvedAt *time.Time `json:"resolved_at,omitempty"`
 }
+
+// Alert 系统预警模型 (兼容旧代码)
+type Alert = SystemAlert

@@ -35,11 +35,15 @@ export function GetModels(arg1:number):Promise<Array<models.ModelConfig>>;
 
 export function GetModelsByType(arg1:number,arg2:string):Promise<Array<models.ModelConfig>>;
 
+export function GetPendingAlerts():Promise<Array<models.SystemAlert>>;
+
 export function GetPrepaidParkingDetail(arg1:number):Promise<models.PrepaidParkingDetailResponse>;
 
 export function GetPrepaidParkingDetailsByCompany(arg1:string,arg2:models.PrepaidParkingFilter):Promise<Array<models.BankTransaction>>;
 
 export function GetPrepaidParkingList(arg1:models.PrepaidParkingFilter):Promise<models.PrepaidParkingListResponse>;
+
+export function GetReconciliationHistory(arg1:string,arg2:string):Promise<Array<models.ReconciliationSnapshot>>;
 
 export function GetStatementFile(arg1:number):Promise<models.StatementFile>;
 
@@ -51,11 +55,15 @@ export function GetStatementSummary(arg1:number):Promise<Record<string, any>>;
 
 export function GetStatementTransactions(arg1:number,arg2:services.TransactionFilters):Promise<models.TransactionListResponse>;
 
+export function GetUnreadAlertCount():Promise<number>;
+
 export function Greet(arg1:string):Promise<string>;
 
 export function Login(arg1:string,arg2:string):Promise<models.User>;
 
 export function Logout():Promise<void>;
+
+export function MarkAlertAsResolved(arg1:number):Promise<void>;
 
 export function ParkingFeeBatchCreate(arg1:Array<services.CreateFeeRequest>):Promise<void>;
 
@@ -80,6 +88,8 @@ export function ParkingFeeImportExcel(arg1:string,arg2:Array<number>):Promise<vo
 export function ParkingFeeParseExcel(arg1:Array<number>):Promise<Array<services.CreateFeeRequest>>;
 
 export function ParkingFeeRemoveDuplicates():Promise<void>;
+
+export function PerformReconciliation(arg1:string,arg2:string):Promise<Array<models.ReconciliationResult>>;
 
 export function ReparseStatementFile(arg1:number):Promise<models.StatementFile>;
 

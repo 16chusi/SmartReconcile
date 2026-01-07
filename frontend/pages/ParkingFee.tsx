@@ -378,6 +378,7 @@ const ManualEntryDrawer: React.FC<ManualEntryDrawerProps> = React.memo(({ open, 
                     sx={{ flex: 1 }}
                     value={entry.consumptionMonth}
                     onChange={(e) => updateEntry(entry.id, 'consumptionMonth', e.target.value)}
+                    inputProps={{ min: "2020-01", max: "2030-12" }}
                   />
 
                   <TextField
@@ -545,6 +546,7 @@ const ImportDrawer: React.FC<ImportDrawerProps> = React.memo(({ open, onClose, o
             fullWidth
             value={month}
             onChange={(e) => setMonth(e.target.value)}
+            inputProps={{ min: "2020-01", max: "2030-12" }}
           />
         </Box>
 

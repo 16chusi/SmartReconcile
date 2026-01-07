@@ -28,6 +28,7 @@ type App struct {
 	statementHandler      *handlers.StatementHandler
 	prepaidParkingHandler *handlers.PrepaidParkingHandler
 	parkingFeeHandler     *handlers.ParkingFeeHandler
+	reconciliationHandler *handlers.ReconciliationHandler
 }
 
 // NewApp creates a new App application struct
@@ -64,6 +65,20 @@ func (a *App) startup(ctx context.Context) {
 	fileService := services.NewFileService(db)
 	companyService := services.NewCompanyService(db)
 	modelConfigService := services.NewModelConfigService(db)
+	alertService := services.NewAlertService(db)
+
+	// 初始化停车费相关服务
+	prepaidParkingService := services.NewPrepaidParkingService(db, companyService)
+	parkingFeeService := services.NewParkingFeeService(db, companyService)
+
+	// 初始化对账服务
+	reconciliationService := services.NewReconciliationService(
+		db,
+		prepaidParkingService,
+		parkingFeeService,
+		companyService,
+		alertService,
+	)
 
 	// 初始化 Handler（注入服务）
 	a.authHandler = handlers.NewAuthHandler(authService)
@@ -80,7 +95,7 @@ func (a *App) startup(ctx context.Context) {
 	a.statementHandler = statementHandler
 
 	// 初始化预收停车费处理器
-	prepaidParkingHandler, err := handlers.NewPrepaidParkingHandler(db)
+	prepaidParkingHandler, err := handlers.NewPrepaidParkingHandler(db, companyService)
 	if err != nil {
 		panic(fmt.Sprintf("预收停车费处理器初始化失败: %v", err))
 	}
@@ -88,6 +103,9 @@ func (a *App) startup(ctx context.Context) {
 
 	// 初始化实扣停车费处理器
 	a.parkingFeeHandler = handlers.NewParkingFeeHandler(db)
+
+	// 初始化对账处理器
+	a.reconciliationHandler = handlers.NewReconciliationHandler(reconciliationService)
 
 	// 初始化默认数据
 	if err := db.InitializeDefaultData(); err != nil {
@@ -479,6 +497,59 @@ func (a *App) ParkingFeeRemoveDuplicates() error {
 		return err
 	}
 	return a.parkingFeeHandler.RemoveDuplicates(currentUser.ID)
+}
+
+// ==================== 对账服务 (委托给 ReconciliationHandler) ====================
+
+// PerformReconciliation 执行对账
+func (a *App) PerformReconciliation(year, month string) ([]models.ReconciliationResult, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.reconciliationHandler.PerformReconciliationDirect(currentUser.ID, year, month)
+}
+
+// GetReconciliationHistory 获取对账历史
+func (a *App) GetReconciliationHistory(year, month string) ([]models.ReconciliationSnapshot, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.reconciliationHandler.GetHistoryDirect(currentUser.ID, year, month)
+}
+
+// ==================== 告警服务 (委托给 AlertService) ====================
+
+// GetPendingAlerts 获取待处理告警
+func (a *App) GetPendingAlerts() ([]models.SystemAlert, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	// 临时创建alertService
+	alertService := services.NewAlertService(a.db)
+	return alertService.GetPendingAlerts(currentUser.ID)
+}
+
+// MarkAlertAsResolved 标记告警为已解决
+func (a *App) MarkAlertAsResolved(id uint) error {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return err
+	}
+	alertService := services.NewAlertService(a.db)
+	return alertService.MarkAsResolved(id, currentUser.ID)
+}
+
+// GetUnreadAlertCount 获取未读告警数量
+func (a *App) GetUnreadAlertCount() (int64, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return 0, err
+	}
+	alertService := services.NewAlertService(a.db)
+	return alertService.GetUnreadCount(currentUser.ID)
 }
 
 // ==================== 示例方法（保留） ====================

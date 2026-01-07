@@ -107,11 +107,11 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentRoute, onNaviga
             onClick={() => handleNavigate(AppRoute.BILLING)} 
             collapsed={collapsed}
           />
-          <SidebarItem 
-            icon={FileText} 
-            label="对账管理" 
-            active={currentRoute === AppRoute.STATEMENTS}
-            onClick={() => handleNavigate(AppRoute.STATEMENTS)} 
+          <SidebarItem
+            icon={FileText}
+            label="对账管理"
+            active={currentRoute === AppRoute.RECONCILIATION}
+            onClick={() => handleNavigate(AppRoute.RECONCILIATION)}
             collapsed={collapsed}
           />
           <SidebarItem 

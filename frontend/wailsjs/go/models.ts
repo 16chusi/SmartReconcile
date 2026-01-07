@@ -623,6 +623,95 @@ export namespace models {
 	}
 	
 	
+	export class ReconciliationResult {
+	    company: string;
+	    prepaid_balance: number;
+	    consumption_amount: number;
+	    final_balance: number;
+	    is_negative: boolean;
+	    is_agency: boolean;
+	    prepaid_times: number;
+	    consumption_times: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ReconciliationResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.company = source["company"];
+	        this.prepaid_balance = source["prepaid_balance"];
+	        this.consumption_amount = source["consumption_amount"];
+	        this.final_balance = source["final_balance"];
+	        this.is_negative = source["is_negative"];
+	        this.is_agency = source["is_agency"];
+	        this.prepaid_times = source["prepaid_times"];
+	        this.consumption_times = source["consumption_times"];
+	    }
+	}
+	export class ReconciliationSnapshot {
+	    id: number;
+	    user_id: number;
+	    year: string;
+	    month: string;
+	    company: string;
+	    prepaid_balance: number;
+	    prepaid_times: number;
+	    consumption_amount: number;
+	    consumption_times: number;
+	    final_balance: number;
+	    is_negative: boolean;
+	    is_agency: boolean;
+	    // Go type: time
+	    snapshot_time: any;
+	    alert_created: boolean;
+	    // Go type: time
+	    created_at: any;
+	    // Go type: time
+	    updated_at: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new ReconciliationSnapshot(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.user_id = source["user_id"];
+	        this.year = source["year"];
+	        this.month = source["month"];
+	        this.company = source["company"];
+	        this.prepaid_balance = source["prepaid_balance"];
+	        this.prepaid_times = source["prepaid_times"];
+	        this.consumption_amount = source["consumption_amount"];
+	        this.consumption_times = source["consumption_times"];
+	        this.final_balance = source["final_balance"];
+	        this.is_negative = source["is_negative"];
+	        this.is_agency = source["is_agency"];
+	        this.snapshot_time = this.convertValues(source["snapshot_time"], null);
+	        this.alert_created = source["alert_created"];
+	        this.created_at = this.convertValues(source["created_at"], null);
+	        this.updated_at = this.convertValues(source["updated_at"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	
 	export class StatementFile {
 	    id: number;
@@ -684,6 +773,58 @@ export namespace models {
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	        this.transactions = this.convertValues(source["transactions"], BankTransaction);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class SystemAlert {
+	    id: number;
+	    user_id: number;
+	    title: string;
+	    message: string;
+	    type: string;
+	    status: string;
+	    source: string;
+	    company_id?: number;
+	    reference_id: number;
+	    // Go type: time
+	    created_at: any;
+	    // Go type: time
+	    resolved_at?: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new SystemAlert(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.user_id = source["user_id"];
+	        this.title = source["title"];
+	        this.message = source["message"];
+	        this.type = source["type"];
+	        this.status = source["status"];
+	        this.source = source["source"];
+	        this.company_id = source["company_id"];
+	        this.reference_id = source["reference_id"];
+	        this.created_at = this.convertValues(source["created_at"], null);
+	        this.resolved_at = this.convertValues(source["resolved_at"], null);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

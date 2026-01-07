@@ -8,6 +8,7 @@ export enum AppRoute {
   BILLING = 'billing',       // 实扣停车费 (Actual Deducted Parking Fee)
   COMPANIES = 'companies',   // Company Management
   REPORTS = 'reports',       // Report Management
+  RECONCILIATION = 'reconciliation', // 对账管理
 }
 
 // Auth Types
@@ -412,4 +413,56 @@ export interface CompanyMonthlyData {
     amount: number;
     times: number;
   };
+}
+
+// ==================== 对账管理类型定义 ====================
+
+// 对账结果
+export interface ReconciliationResult {
+  company: string;              // 消费公司名称
+  prepaid_balance: number;      // 预缴费余额
+  consumption_amount: number;   // 消费金额
+  final_balance: number;        // 最终余额 (余额 - 消费)
+  is_negative: boolean;         // 是否负值 (欠费)
+  is_agency: boolean;           // 是否代缴
+  prepaid_times: number;        // 预缴费次数
+  consumption_times: number;    // 消费次数
+}
+
+// 对账快照记录
+export interface ReconciliationSnapshot {
+  id: number;
+  user_id: number;
+  year: string;
+  month: string;
+  company: string;
+  prepaid_balance: number;
+  prepaid_times: number;
+  consumption_amount: number;
+  consumption_times: number;
+  final_balance: number;
+  is_negative: boolean;
+  is_agency: boolean;
+  snapshot_time: string;
+  alert_created: boolean;
+  created_at: string;
+  updated_at: string;
+  // Display-only fields (aggregated for history view)
+  date?: string;
+  total_companies?: number;
+  total_prepaid?: number;
+  total_consumption?: number;
+  negative_companies?: number;
+}
+
+// 对账请求
+export interface ReconciliationRequest {
+  year: string;
+  month: string;
+}
+
+// 代缴映射
+export interface AgencyMapping {
+  payment_company: string;
+  consumption_company: string;
 }

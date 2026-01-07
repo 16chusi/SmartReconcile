@@ -430,3 +430,10 @@ func (r *PrepaidParkingRepository) GetDetailsByConsumptionCompany(userID uint, c
 	log.Printf("[GetDetailsByConsumptionCompany] Found %d records", len(txs))
 	return txs, err
 }
+
+// GetRecordsForReconciliation 获取用于对账的预收记录（所有贷方记录）
+func (r *PrepaidParkingRepository) GetRecordsForReconciliation(userID uint) ([]models.BankTransaction, error) {
+	var transactions []models.BankTransaction
+	err := r.db.DB.Where("user_id = ? AND credit_amount > 0", userID).Find(&transactions).Error
+	return transactions, err
+}

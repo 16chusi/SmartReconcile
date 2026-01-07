@@ -7,7 +7,8 @@ import {
   TransactionFilters, ValidationResult,
   PrepaidParkingFilter, PrepaidParkingListResponse, PrepaidParkingDetailResponse,
   PrepaidParkingRecord,
-  ParkingFeeRecord, CreateFeeRequest, CompanyMonthlySummary, ParkingFeeSummary
+  ParkingFeeRecord, CreateFeeRequest, CompanyMonthlySummary, ParkingFeeSummary,
+  ReconciliationResult, ReconciliationSnapshot
 } from '../../types';
 
 // 1. 认证服务接口
@@ -223,4 +224,13 @@ export interface IParkingFeeService {
 
   // 获取指定公司和年份的月度数据（用于编辑）
   getCompanyMonthlyData(companyName: string, year: string): Promise<Record<string, { amount: number; times: number }>>;
+}
+
+// 14. 对账服务接口 (ReconciliationService)
+export interface IReconciliationService {
+  // 执行对账
+  performReconciliation(year: string, month: string): Promise<ReconciliationResult[]>;
+
+  // 获取对账历史
+  getHistory(year: string, month: string): Promise<ReconciliationSnapshot[]>;
 }

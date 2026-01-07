@@ -12,8 +12,8 @@ type PrepaidParkingHandler struct {
 }
 
 // NewPrepaidParkingHandler 创建处理器
-func NewPrepaidParkingHandler(db *storage.DatabaseManager) (*PrepaidParkingHandler, error) {
-	service := services.NewPrepaidParkingService(db)
+func NewPrepaidParkingHandler(db *storage.DatabaseManager, companyService *services.CompanyService) (*PrepaidParkingHandler, error) {
+	service := services.NewPrepaidParkingService(db, companyService)
 	return &PrepaidParkingHandler{service: service}, nil
 }
 

@@ -66,6 +66,10 @@ export function GetModelsByType(arg1, arg2) {
   return window['go']['main']['App']['GetModelsByType'](arg1, arg2);
 }
 
+export function GetPendingAlerts() {
+  return window['go']['main']['App']['GetPendingAlerts']();
+}
+
 export function GetPrepaidParkingDetail(arg1) {
   return window['go']['main']['App']['GetPrepaidParkingDetail'](arg1);
 }
@@ -76,6 +80,10 @@ export function GetPrepaidParkingDetailsByCompany(arg1, arg2) {
 
 export function GetPrepaidParkingList(arg1) {
   return window['go']['main']['App']['GetPrepaidParkingList'](arg1);
+}
+
+export function GetReconciliationHistory(arg1, arg2) {
+  return window['go']['main']['App']['GetReconciliationHistory'](arg1, arg2);
 }
 
 export function GetStatementFile(arg1) {
@@ -98,6 +106,10 @@ export function GetStatementTransactions(arg1, arg2) {
   return window['go']['main']['App']['GetStatementTransactions'](arg1, arg2);
 }
 
+export function GetUnreadAlertCount() {
+  return window['go']['main']['App']['GetUnreadAlertCount']();
+}
+
 export function Greet(arg1) {
   return window['go']['main']['App']['Greet'](arg1);
 }
@@ -108,6 +120,10 @@ export function Login(arg1, arg2) {
 
 export function Logout() {
   return window['go']['main']['App']['Logout']();
+}
+
+export function MarkAlertAsResolved(arg1) {
+  return window['go']['main']['App']['MarkAlertAsResolved'](arg1);
 }
 
 export function ParkingFeeBatchCreate(arg1) {
@@ -156,6 +172,10 @@ export function ParkingFeeParseExcel(arg1) {
 
 export function ParkingFeeRemoveDuplicates() {
   return window['go']['main']['App']['ParkingFeeRemoveDuplicates']();
+}
+
+export function PerformReconciliation(arg1, arg2) {
+  return window['go']['main']['App']['PerformReconciliation'](arg1, arg2);
 }
 
 export function ReparseStatementFile(arg1) {

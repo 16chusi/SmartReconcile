@@ -1,29 +1,57 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { SystemAlert } from '../types';
-import { MOCK_ALERTS } from '../services/mockData';
+import { services } from '../services/factory';
 
 interface AlertContextType {
   alerts: SystemAlert[];
   unreadCount: number;
   viewingAlert: SystemAlert | null;
   isDrawerOpen: boolean;
+  loading: boolean;
+  refreshAlerts: () => Promise<void>;
   openAlertDrawer: () => void;
   closeAlertDrawer: () => void;
   openAlertDetail: (alert: SystemAlert) => void;
   closeAlertDetail: () => void;
-  markAsResolved: (id: string) => void;
+  markAsResolved: (id: string) => Promise<void>;
 }
 
 const AlertContext = createContext<AlertContextType | undefined>(undefined);
 
 export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [alerts, setAlerts] = useState<SystemAlert[]>(MOCK_ALERTS);
+  const [alerts, setAlerts] = useState<SystemAlert[]>([]);
   const [viewingAlert, setViewingAlert] = useState<SystemAlert | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  // Load alerts on mount
+  const refreshAlerts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await services.alert.getAlerts();
+      setAlerts(data);
+    } catch (error) {
+      console.error('加载告警失败:', error);
+      setAlerts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshAlerts();
+    // Refresh every 30 seconds
+    const interval = setInterval(refreshAlerts, 30000);
+    return () => clearInterval(interval);
+  }, [refreshAlerts]);
 
   const unreadCount = alerts.filter(a => a.status === 'pending').length;
 
-  const openAlertDrawer = () => setIsDrawerOpen(true);
+  const openAlertDrawer = () => {
+    setIsDrawerOpen(true);
+    refreshAlerts(); // Refresh when opening
+  };
+
   const closeAlertDrawer = () => setIsDrawerOpen(false);
 
   const openAlertDetail = (alert: SystemAlert) => {
@@ -34,27 +62,35 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setViewingAlert(null);
   };
 
-  const markAsResolved = (id: string) => {
-    setAlerts(prev => prev.map(a => 
-      a.id === id ? { ...a, status: 'resolved' } : a
-    ));
-    // If the currently viewed alert is resolved, update its state in the view too if needed
-    if (viewingAlert && viewingAlert.id === id) {
-      setViewingAlert(prev => prev ? { ...prev, status: 'resolved' } : null);
+  const markAsResolved = async (id: string) => {
+    try {
+      await services.alert.markAsResolved(id);
+      // Update local state immediately for responsive UI
+      setAlerts(prev => prev.map(a =>
+        a.id === id ? { ...a, status: 'resolved' } : a
+      ));
+      if (viewingAlert && viewingAlert.id === id) {
+        setViewingAlert(prev => prev ? { ...prev, status: 'resolved' } : null);
+      }
+    } catch (error) {
+      console.error('标记告警为已解决失败:', error);
+      throw error;
     }
   };
 
   return (
-    <AlertContext.Provider value={{ 
-      alerts, 
-      unreadCount, 
+    <AlertContext.Provider value={{
+      alerts,
+      unreadCount,
       viewingAlert,
       isDrawerOpen,
-      openAlertDrawer, 
+      loading,
+      refreshAlerts,
+      openAlertDrawer,
       closeAlertDrawer,
       openAlertDetail,
       closeAlertDetail,
-      markAsResolved 
+      markAsResolved
     }}>
       {children}
     </AlertContext.Provider>

@@ -8,6 +8,7 @@ import { FileDetail } from './pages/FileDetail';
 import { Settings } from './pages/Settings';
 import { ParkingFee } from './pages/ParkingFee';
 import { CompanyManagement } from './pages/CompanyManagement';
+import Reconciliation from './pages/Reconciliation';
 import { AppRoute } from './types';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { HelpProvider } from './contexts/HelpContext';
@@ -66,6 +67,8 @@ const AppContent: React.FC = () => {
       case AppRoute.REPORTS:
         // Redirect to Dashboard for reports (new report page can be added later)
         return <Dashboard />;
+      case AppRoute.RECONCILIATION:
+        return <Reconciliation />;
       default:
         return <Dashboard />;
     }
