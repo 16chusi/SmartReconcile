@@ -258,3 +258,17 @@ func (s *FileService) GetFiles(userID uint, searchQuery string, startDate string
 	err := query.Find(&files).Error
 	return files, err
 }
+
+// GetMonthlyFileCount 获取指定月份的文件处理数量
+func (s *FileService) GetMonthlyFileCount(userID uint, year, month string) (int, error) {
+	// 构造月份范围
+	monthStart := fmt.Sprintf("%s-%s-01", year, month)
+	monthEnd := fmt.Sprintf("%s-%s-31", year, month)
+
+	var count int64
+	err := s.db.DB.Model(&models.StatementFile{}).
+		Where("user_id = ? AND created_at >= ? AND created_at <= ? AND status = 'completed'",
+			userID, monthStart, monthEnd).
+		Count(&count).Error
+	return int(count), err
+}

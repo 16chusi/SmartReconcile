@@ -13,7 +13,7 @@ interface AlertContextType {
   closeAlertDrawer: () => void;
   openAlertDetail: (alert: SystemAlert) => void;
   closeAlertDetail: () => void;
-  markAsResolved: (id: string) => Promise<void>;
+  markAsResolved: (id: number) => Promise<void>;
 }
 
 const AlertContext = createContext<AlertContextType | undefined>(undefined);
@@ -62,7 +62,7 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setViewingAlert(null);
   };
 
-  const markAsResolved = async (id: string) => {
+  const markAsResolved = async (id: number) => {
     try {
       await services.alert.markAsResolved(id);
       // Update local state immediately for responsive UI

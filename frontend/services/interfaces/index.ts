@@ -111,7 +111,7 @@ export interface IReportService {
 // 9. 预警服务接口 (AlertService)
 export interface IAlertService {
   getAlerts(status?: 'pending' | 'resolved'): Promise<SystemAlert[]>;
-  markAsResolved(id: string): Promise<void>;
+  markAsResolved(id: number): Promise<void>;
   getUnreadCount(): Promise<number>;
 }
 

@@ -86,7 +86,7 @@ export class MockAlertService implements IAlertService {
     return MOCK_ALERTS;
   }
 
-  async markAsResolved(id: string): Promise<void> {
+  async markAsResolved(id: number): Promise<void> {
     await new Promise(r => setTimeout(r, SIMULATE_DELAY));
     console.log(`[Mock] Alert ${id} resolved`);
   }

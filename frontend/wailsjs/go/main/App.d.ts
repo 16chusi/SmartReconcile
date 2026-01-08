@@ -31,6 +31,8 @@ export function GetConfig():Promise<models.Config>;
 
 export function GetCurrentUser():Promise<models.User>;
 
+export function GetDashboardSummary():Promise<models.DashboardSummary>;
+
 export function GetDefaultModel(arg1:number,arg2:string):Promise<models.ModelConfig>;
 
 export function GetFinancialSummary(arg1:models.ReportRequest):Promise<models.FinancialSummary>;

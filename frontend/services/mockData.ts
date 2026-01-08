@@ -3,47 +3,67 @@ import { MonthlySummary, Company, SystemAlert } from '../types';
 // Mock Alerts
 export const MOCK_ALERTS: SystemAlert[] = [
   {
-    id: 'a1',
+    id: 1,
+    user_id: 1,
     title: '对账金额不匹配',
     message: '内蒙古华瑞物流有限公司 12月份预缴金额(¥41,060.00) 与 实扣金额(¥41,060.00) 完全一致，但在期末余额计算时发现历史遗留差异 ¥50.00，请人工核查上期结转。',
     type: 'warning',
-    time: '2小时前',
     status: 'pending',
-    companyId: 'c4'
+    source: 'reconciliation',
+    company_id: 4,
+    reference_id: 1,
+    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    time: '2小时前'
   },
   {
-    id: 'a2',
+    id: 2,
+    user_id: 1,
     title: 'PDF 解析异常',
-    message: '上传的文件 "2025年12月_工行_未知客户.pdf" 无法识别表头信息，可能是由于扫描件清晰度不足或格式不兼容。AI 建议：请尝试上传清晰的原版电子 PDF。',
+    message: '上传的文件 \"2025年12月_工行_未知客户.pdf\" 无法识别表头信息，可能是由于扫描件清晰度不足或格式不兼容。AI 建议：请尝试上传清晰的原版电子 PDF。',
     type: 'error',
-    time: '5小时前',
-    status: 'pending'
-  },
-  {
-    id: 'a3',
-    title: '新公司自动创建',
-    message: '系统检测到新的付款方 "乌拉特中旗新星能源"，已自动建立公司档案。请前往公司管理补充纳税人识别号及联系人信息。',
-    type: 'info',
-    time: '昨天 14:30',
     status: 'pending',
-    companyId: 'c_new'
+    source: 'file_parser',
+    reference_id: 2,
+    created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    time: '5小时前'
   },
   {
-    id: 'a4',
+    id: 3,
+    user_id: 1,
+    title: '新公司自动创建',
+    message: '系统检测到新的付款方 \"乌拉特中旗新星能源\"，已自动建立公司档案。请前往公司管理补充纳税人识别号及联系人信息。',
+    type: 'info',
+    status: 'pending',
+    source: 'company_management',
+    reference_id: 3,
+    created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    time: '昨天 14:30'
+  },
+  {
+    id: 4,
+    user_id: 1,
     title: '系统维护通知',
     message: '为了提供更好的服务，系统计划于本周日凌晨 02:00 进行短暂的停机维护，预计耗时 30 分钟，请提前做好数据保存。',
     type: 'info',
-    time: '昨天 09:00',
-    status: 'pending'
+    status: 'pending',
+    source: 'system',
+    reference_id: 4,
+    created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    time: '昨天 09:00'
   },
   {
-    id: 'a5',
+    id: 5,
+    user_id: 1,
     title: '大额交易预警',
     message: '内蒙古厚通能源有限公司 发生一笔大额消费扣款 ¥15,249.20，超过设定的单笔监控阈值(¥10,000)，请确认是否为正常业务操作。',
     type: 'warning',
-    time: '3天前',
     status: 'resolved',
-    companyId: 'c12'
+    source: 'transaction_monitor',
+    company_id: 9,
+    reference_id: 5,
+    created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+    resolved_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    time: '3天前'
   }
 ];
 

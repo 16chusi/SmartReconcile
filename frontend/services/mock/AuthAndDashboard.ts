@@ -37,14 +37,14 @@ export class MockDashboardService implements IDashboardService {
   async getStats(): Promise<DashboardStats> {
     await new Promise(resolve => setTimeout(resolve, 500));
     return {
-      monthlyIncome: 1294095,
-      processedCount: 128,
-      pendingReconcileCount: 14,
-      yearlyTotal: 2442701,
-      incomeTrend: 12,
-      processedTrend: 5,
-      reconcileTrend: -2,
-      yearlyTrend: 8
+      monthly_income: 1294095,
+      processed_count: 128,
+      pending_reconcile_count: 14,
+      yearly_total: 2442701,
+      income_trend: 12,
+      processed_trend: 5,
+      reconcile_trend: -2,
+      yearly_trend: 8
     };
   }
 

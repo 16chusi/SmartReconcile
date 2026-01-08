@@ -437,3 +437,32 @@ func (r *PrepaidParkingRepository) GetRecordsForReconciliation(userID uint) ([]m
 	err := r.db.DB.Where("user_id = ? AND credit_amount > 0", userID).Find(&transactions).Error
 	return transactions, err
 }
+
+// GetMonthlyTotal 获取指定月份的预收总额
+func (r *PrepaidParkingRepository) GetMonthlyTotal(userID uint, year, month string) (float64, error) {
+	var total float64
+
+	// 银行交易的日期格式可能是 YYMMDD 或 YYYYMMDD
+	// 需要查询该月份的所有贷方记录
+	monthPattern := ""
+	if len(year) == 4 {
+		// YYYY-MM 格式，转换为 YYMM 或 YYYYMM
+		monthPattern = year[2:4] + month // YYMM
+		monthPatternFull := year + month // YYYYMM
+		err := r.db.DB.Model(&models.BankTransaction{}).
+			Where("user_id = ? AND credit_amount > 0 AND (booking_date LIKE ? OR booking_date LIKE ?)",
+				userID, monthPattern+"%", monthPatternFull+"%").
+			Select("COALESCE(SUM(credit_amount), 0)").
+			Scan(&total).Error
+		return total, err
+	}
+
+	// 如果 year 是 2 位数
+	monthPattern = year + month
+	err := r.db.DB.Model(&models.BankTransaction{}).
+		Where("user_id = ? AND credit_amount > 0 AND booking_date LIKE ?",
+			userID, monthPattern+"%").
+		Select("COALESCE(SUM(credit_amount), 0)").
+		Scan(&total).Error
+	return total, err
+}

@@ -58,6 +58,10 @@ export function GetCurrentUser() {
   return window['go']['main']['App']['GetCurrentUser']();
 }
 
+export function GetDashboardSummary() {
+  return window['go']['main']['App']['GetDashboardSummary']();
+}
+
 export function GetDefaultModel(arg1, arg2) {
   return window['go']['main']['App']['GetDefaultModel'](arg1, arg2);
 }

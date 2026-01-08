@@ -129,25 +129,10 @@ export class AlertServiceImpl implements IAlertService {
   async getAlerts(status?: 'pending' | 'resolved'): Promise<SystemAlert[]> {
     try {
       const alerts = await GetPendingAlerts();
-      // Filter by status if provided
-      if (status) {
-        return alerts
-          .filter(a => a.status === status)
-          .map(a => ({
-            id: a.id.toString(),
-            title: a.title,
-            message: a.message,
-            type: a.type as 'error' | 'warning' | 'info' | 'success',
-            status: a.status as 'pending' | 'resolved',
-            time: new Date(a.created_at).toLocaleString('zh-CN')
-          }));
-      }
-      return alerts.map(a => ({
-        id: a.id.toString(),
-        title: a.title,
-        message: a.message,
-        type: a.type as 'error' | 'warning' | 'info' | 'success',
-        status: a.status as 'pending' | 'resolved',
+      // Filter by status if provided and add display-only time field
+      const filteredAlerts = status ? alerts.filter(a => a.status === status) : alerts;
+      return filteredAlerts.map(a => ({
+        ...a,
         time: new Date(a.created_at).toLocaleString('zh-CN')
       }));
     } catch (error) {
@@ -156,9 +141,9 @@ export class AlertServiceImpl implements IAlertService {
     }
   }
 
-  async markAsResolved(id: string): Promise<void> {
+  async markAsResolved(id: number): Promise<void> {
     try {
-      await MarkAlertAsResolved(parseInt(id));
+      await MarkAlertAsResolved(id);
     } catch (error) {
       console.error('标记告警为已解决失败:', error);
       throw error;

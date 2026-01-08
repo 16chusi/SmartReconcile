@@ -166,14 +166,35 @@ export interface AppConfig {
 
 // Dashboard Types
 export interface DashboardStats {
-  monthlyIncome: number;
-  processedCount: number;
-  pendingReconcileCount: number;
-  yearlyTotal: number;
-  incomeTrend: number; // percentage
-  processedTrend: number;
-  reconcileTrend: number;
-  yearlyTrend: number;
+  monthly_income: number;
+  processed_count: number;
+  pending_reconcile_count: number;
+  yearly_total: number;
+  income_trend: number; // percentage
+  processed_trend: number;
+  reconcile_trend: number;
+  yearly_trend: number;
+}
+
+export interface MonthlyTrend {
+  month: string;      // 月份（MM）
+  income: number;     // 收入
+  expense: number;    // 支出
+  balance: number;    // 余额
+}
+
+export interface QuickAction {
+  title: string;       // 标题
+  description: string; // 描述
+  icon: string;        // 图标
+  action: string;      // 动作类型
+}
+
+export interface DashboardSummary {
+  stats: DashboardStats;
+  trend_data: MonthlyTrend[];
+  pending_alerts: SystemAlert[];
+  quick_actions: QuickAction[];
 }
 
 // Domain Types
@@ -299,13 +320,19 @@ export interface FinancialReportItem {
 export type AlertType = 'warning' | 'error' | 'info' | 'success';
 
 export interface SystemAlert {
-  id: string;
+  id: number;
+  user_id: number;
   title: string;
   message: string;
-  type: AlertType;
-  time: string;
-  status: 'pending' | 'resolved';
-  companyId?: string; // Optional link to company
+  type: string;  // Can be 'warning' | 'error' | 'info' | 'success' but stored as string for compatibility
+  status: string;
+  source: string;
+  company_id?: number;
+  reference_id: number;
+  created_at: any;
+  resolved_at?: any;
+  // Display-only fields
+  time?: string;
 }
 
 // ==================== 预收停车费类型定义 ====================

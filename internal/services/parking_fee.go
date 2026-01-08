@@ -742,6 +742,27 @@ func (s *ParkingFeeService) ParseExcelFile(fileData []byte) ([]CreateFeeRequest,
 	return requests, nil
 }
 
+// GetMonthlyTotal 获取指定月份的实扣总额
+func (s *ParkingFeeService) GetMonthlyTotal(userID uint, year, month string) (float64, error) {
+	var total float64
+	monthStr := fmt.Sprintf("%s-%s", year, month)
+	err := s.db.DB.Model(&models.ParkingFeeRecord{}).
+		Where("user_id = ? AND consumption_month = ?", userID, monthStr).
+		Select("COALESCE(SUM(amount), 0)").
+		Scan(&total).Error
+	return total, err
+}
+
+// GetYearlyTotal 获取指定年份的实扣总额
+func (s *ParkingFeeService) GetYearlyTotal(userID uint, year string) (float64, error) {
+	var total float64
+	err := s.db.DB.Model(&models.ParkingFeeRecord{}).
+		Where("user_id = ? AND consumption_month LIKE ?", userID, year+"-%").
+		Select("COALESCE(SUM(amount), 0)").
+		Scan(&total).Error
+	return total, err
+}
+
 // RemoveDuplicates 清理数据库中的重复记录
 // 保留每条记录的最新一条（根据 id 最大）
 func (s *ParkingFeeService) RemoveDuplicates(userID uint) error {

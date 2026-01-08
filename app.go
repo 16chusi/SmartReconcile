@@ -31,6 +31,7 @@ type App struct {
 	reconciliationHandler *handlers.ReconciliationHandler
 	reportHandler         *handlers.ReportHandler
 	reportService         *services.ReportService
+	dashboardService      *services.DashboardService
 }
 
 // NewApp creates a new App application struct
@@ -84,6 +85,9 @@ func (a *App) startup(ctx context.Context) {
 
 	// 初始化报表服务
 	a.reportService = services.NewReportService(db, prepaidParkingService, parkingFeeService)
+
+	// 初始化首页工作台服务
+	a.dashboardService = services.NewDashboardService(db, prepaidParkingService, parkingFeeService, fileService, reconciliationService, alertService)
 
 	// 初始化 Handler（注入服务）
 	a.authHandler = handlers.NewAuthHandler(authService)
@@ -605,6 +609,17 @@ func (a *App) GetCompanyConsumptionTrend(year string) ([]models.CompanyConsumpti
 		return nil, err
 	}
 	return a.reportService.GetCompanyConsumptionTrend(currentUser.ID, year)
+}
+
+// ==================== 首页工作台服务 ====================
+
+// GetDashboardSummary 获取首页工作台汇总数据
+func (a *App) GetDashboardSummary() (*models.DashboardSummary, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.dashboardService.GetDashboardSummary(currentUser.ID)
 }
 
 // ==================== 示例方法（保留） ====================

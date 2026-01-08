@@ -355,6 +355,156 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class DashboardStats {
+	    monthly_income: number;
+	    processed_count: number;
+	    pending_reconcile_count: number;
+	    yearly_total: number;
+	    income_trend: number;
+	    processed_trend: number;
+	    reconcile_trend: number;
+	    yearly_trend: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new DashboardStats(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.monthly_income = source["monthly_income"];
+	        this.processed_count = source["processed_count"];
+	        this.pending_reconcile_count = source["pending_reconcile_count"];
+	        this.yearly_total = source["yearly_total"];
+	        this.income_trend = source["income_trend"];
+	        this.processed_trend = source["processed_trend"];
+	        this.reconcile_trend = source["reconcile_trend"];
+	        this.yearly_trend = source["yearly_trend"];
+	    }
+	}
+	export class QuickAction {
+	    title: string;
+	    description: string;
+	    icon: string;
+	    action: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuickAction(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.description = source["description"];
+	        this.icon = source["icon"];
+	        this.action = source["action"];
+	    }
+	}
+	export class SystemAlert {
+	    id: number;
+	    user_id: number;
+	    title: string;
+	    message: string;
+	    type: string;
+	    status: string;
+	    source: string;
+	    company_id?: number;
+	    reference_id: number;
+	    // Go type: time
+	    created_at: any;
+	    // Go type: time
+	    resolved_at?: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new SystemAlert(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.user_id = source["user_id"];
+	        this.title = source["title"];
+	        this.message = source["message"];
+	        this.type = source["type"];
+	        this.status = source["status"];
+	        this.source = source["source"];
+	        this.company_id = source["company_id"];
+	        this.reference_id = source["reference_id"];
+	        this.created_at = this.convertValues(source["created_at"], null);
+	        this.resolved_at = this.convertValues(source["resolved_at"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class MonthlyTrend {
+	    month: string;
+	    income: number;
+	    expense: number;
+	    balance: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new MonthlyTrend(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.month = source["month"];
+	        this.income = source["income"];
+	        this.expense = source["expense"];
+	        this.balance = source["balance"];
+	    }
+	}
+	export class DashboardSummary {
+	    stats: DashboardStats;
+	    trend_data: MonthlyTrend[];
+	    pending_alerts: SystemAlert[];
+	    quick_actions: QuickAction[];
+	
+	    static createFrom(source: any = {}) {
+	        return new DashboardSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.stats = this.convertValues(source["stats"], DashboardStats);
+	        this.trend_data = this.convertValues(source["trend_data"], MonthlyTrend);
+	        this.pending_alerts = this.convertValues(source["pending_alerts"], SystemAlert);
+	        this.quick_actions = this.convertValues(source["quick_actions"], QuickAction);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	
 	export class FinancialSummary {
 	    total_income: number;
@@ -440,6 +590,7 @@ export namespace models {
 		    return a;
 		}
 	}
+	
 	export class OverdueDetail {
 	    company_name: string;
 	    prepaid_amount: number;
@@ -707,6 +858,7 @@ export namespace models {
 	}
 	
 	
+	
 	export class ReconciliationResult {
 	    company: string;
 	    prepaid_balance: number;
@@ -899,58 +1051,7 @@ export namespace models {
 		    return a;
 		}
 	}
-	export class SystemAlert {
-	    id: number;
-	    user_id: number;
-	    title: string;
-	    message: string;
-	    type: string;
-	    status: string;
-	    source: string;
-	    company_id?: number;
-	    reference_id: number;
-	    // Go type: time
-	    created_at: any;
-	    // Go type: time
-	    resolved_at?: any;
 	
-	    static createFrom(source: any = {}) {
-	        return new SystemAlert(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.id = source["id"];
-	        this.user_id = source["user_id"];
-	        this.title = source["title"];
-	        this.message = source["message"];
-	        this.type = source["type"];
-	        this.status = source["status"];
-	        this.source = source["source"];
-	        this.company_id = source["company_id"];
-	        this.reference_id = source["reference_id"];
-	        this.created_at = this.convertValues(source["created_at"], null);
-	        this.resolved_at = this.convertValues(source["resolved_at"], null);
-	    }
-	
-		convertValues(a: any, classs: any, asMap: boolean = false): any {
-		    if (!a) {
-		        return a;
-		    }
-		    if (a.slice && a.map) {
-		        return (a as any[]).map(elem => this.convertValues(elem, classs));
-		    } else if ("object" === typeof a) {
-		        if (asMap) {
-		            for (const key of Object.keys(a)) {
-		                a[key] = new classs(a[key]);
-		            }
-		            return a;
-		        }
-		        return new classs(a);
-		    }
-		    return a;
-		}
-	}
 	export class TransactionListResponse {
 	    transactions: BankTransaction[];
 	    total: number;

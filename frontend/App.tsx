@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
+import { NewDashboard } from './pages/NewDashboard';
 import { FileManagement } from './pages/FileManagement';
 import { TransactionList } from './pages/TransactionList';
 import { PrepaidParking } from './pages/PrepaidParking';
@@ -64,7 +65,7 @@ const AppContent: React.FC = () => {
   const renderContent = () => {
     switch (currentRoute) {
       case AppRoute.DASHBOARD:
-        return <Dashboard />;
+        return <NewDashboard onNavigate={handleNavigate} />;
       case AppRoute.STATEMENTS:
         // Redirect to FileManagement for new document management
         return <FileManagement onNavigate={handleNavigate} />;
@@ -107,7 +108,7 @@ const AppContent: React.FC = () => {
       case AppRoute.RECONCILIATION:
         return <Reconciliation />;
       default:
-        return <Dashboard />;
+        return <NewDashboard onNavigate={handleNavigate} />;
     }
   };
 

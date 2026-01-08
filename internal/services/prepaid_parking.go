@@ -78,3 +78,8 @@ func (s *PrepaidParkingService) GetRecordsForReconciliation(userID uint, monthSt
 func (s *PrepaidParkingService) CreateFromTransaction(userID uint, transactionID uint, fileID uint, sequenceNo string, paymentCompanyID uint, paymentCompanyName string, amount float64, paymentDate string, originalDetails string) (*models.PrepaidParkingRecord, error) {
 	return nil, nil
 }
+
+// GetMonthlyTotal 获取指定月份的预收总额
+func (s *PrepaidParkingService) GetMonthlyTotal(userID uint, year, month string) (float64, error) {
+	return s.repo.GetMonthlyTotal(userID, year, month)
+}

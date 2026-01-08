@@ -367,3 +367,14 @@ type PrepaidData struct {
 	Balance float64
 	Times   int
 }
+
+// GetPendingReconcileCount 获取待对账公司数量（负余额公司）
+func (s *ReconciliationService) GetPendingReconcileCount(userID uint, year, month string) (int, error) {
+	// 查询该月的对账快照中，余额为负的公司数量
+	var count int64
+	err := s.db.DB.Model(&models.ReconciliationSnapshot{}).
+		Where("user_id = ? AND year = ? AND month = ? AND is_negative = true",
+			userID, year, month).
+		Count(&count).Error
+	return int(count), err
+}

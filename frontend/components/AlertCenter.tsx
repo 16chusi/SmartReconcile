@@ -4,9 +4,9 @@ import { useAlert } from '../contexts/AlertContext';
 import { 
   Bell, CheckCircle, AlertTriangle, Info, XCircle, Check, Clock, ChevronRight 
 } from 'lucide-react';
-import { AlertType, SystemAlert } from '../types';
+import { SystemAlert } from '../types';
 
-const getIcon = (type: AlertType) => {
+const getIcon = (type: string) => {
   switch(type) {
     case 'error': return <XCircle className="w-5 h-5 text-red-500" />;
     case 'warning': return <AlertTriangle className="w-5 h-5 text-orange-500" />;
