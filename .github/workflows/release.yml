@@ -42,42 +42,49 @@ jobs:
       #   ├── SmartReconcile.exe
       #   └── bin/
       #       └── poppler/
-      - name: Download and Setup Poppler
-        run: |
-          # 创建 Wails 输出目录及其子目录 bin/poppler
-          # 注意：Wails 构建时会清空 build/bin，所以我们需要在 build 之后再放进去，
-          # 或者我们在 build 命令中去掉 -clean 参数（但不推荐），
-          # 最好的办法是先下载到临时目录，构建完成后再移入。
-          
-          # 1. 下载并解压到临时位置 root/temp_deps
-          New-Item -ItemType Directory -Force -Path "temp_deps/bin/poppler"
-          
-          Invoke-WebRequest -Uri "https://github.com/oschwartz10612/poppler-windows/releases/download/v25.12.0-0/Release-25.12.0-0.zip" -OutFile "poppler.zip"
-          Expand-Archive -Path "poppler.zip" -DestinationPath "poppler_temp"
-          
-          $popplerSrc = Get-ChildItem -Path "poppler_temp" -Directory | Select-Object -First 1
-          Copy-Item -Path "$($popplerSrc.FullName)\*" -Destination "temp_deps/bin/poppler" -Recurse -Force
-          
-          # 清理下载文件
-          Remove-Item "poppler.zip"
-          Remove-Item "poppler_temp" -Recurse -Force
-
       - name: Build Application & Installer
-        # -clean: 清理构建目录 (这会删除我们之前可能放进去的东西，所以依赖必须在构建后放入)
+        # -clean: 清理构建目录 (注意：这会清空 build/bin)
+        # -platform windows/amd64: 目标平台
+        # -nsis: 生成安装包
         run: |
           wails build -clean -platform windows/amd64 -nsis
 
-      - name: Prepare Portable Package
+      - name: Bundle Dependencies & Create Zip
         run: |
-          # 将准备好的依赖移动到构建输出目录
-          # 最终结构: build/bin/bin/poppler
-          Copy-Item -Path "temp_deps/bin" -Destination "build/bin" -Recurse -Force
+          # 1. 创建临时打包目录
+          $stageDir = "portable_stage"
+          New-Item -ItemType Directory -Force -Path "$stageDir/bin/poppler"
 
-      - name: Create Portable Zip
+          # 2. 复制主程序
+          Copy-Item -Path "build/bin/SmartReconcile.exe" -Destination "$stageDir/"
+
+          # 3. 下载 Poppler (Windows v25.12.0-0)
+          $popplerUrl = "https://github.com/oschwartz10612/poppler-windows/releases/download/v25.12.0-0/Release-25.12.0-0.zip"
+          $zipFile = "poppler.zip"
+          Invoke-WebRequest -Uri $popplerUrl -OutFile $zipFile
+          
+          # 4. 解压并整理依赖
+          Expand-Archive -Path $zipFile -DestinationPath "poppler_temp"
+          
+          # 获取解压后的内部目录 (例如 Release-25.12.0-0)
+          $innerDir = Get-ChildItem -Path "poppler_temp" -Directory | Select-Object -First 1
+          
+          # 将依赖内容复制到打包目录
+          # 最终结构: portable_stage/bin/poppler/Library/bin/pdftotext.exe
+          Copy-Item -Path "$($innerDir.FullName)\*" -Destination "$stageDir/bin/poppler" -Recurse -Force
+
+          # 5. 生成最终 ZIP 包
+          # 压缩 portable_stage 下的所有内容到构建输出目录
+          Compress-Archive -Path "$stageDir\*" -DestinationPath "build/bin/SmartReconcile-Windows-Portable.zip" -Force
+
+          # 6. 清理临时文件
+          Remove-Item $stageDir -Recurse -Force
+          Remove-Item $zipFile
+          Remove-Item "poppler_temp" -Recurse -Force
+
+      - name: List Build Artifacts
         run: |
-          cd build/bin
-          # 此时当前目录下应有 SmartReconcile.exe 和 bin 文件夹
-          Compress-Archive -Path "SmartReconcile.exe", "bin" -DestinationPath "SmartReconcile-Windows-Portable.zip"
+          Get-ChildItem -Path build/bin -Recurse
 
       - name: List Build Artifacts
         run: |
