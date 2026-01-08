@@ -55,29 +55,34 @@ jobs:
           $stageDir = "portable_stage"
           New-Item -ItemType Directory -Force -Path "$stageDir/bin/poppler"
 
-          # 2. 复制主程序
-          Copy-Item -Path "build/bin/SmartReconcile.exe" -Destination "$stageDir/"
+          # 2. 检查并复制主程序
+          $exeSource = "build/bin/SmartReconcile.exe"
+          if (-not (Test-Path $exeSource)) {
+            Write-Error "❌ Error: $exeSource not found! Build might have failed."
+            exit 1
+          }
+          Copy-Item -Path $exeSource -Destination "$stageDir/"
 
-          # 3. 下载 Poppler (Windows v25.12.0-0)
+          # 3. 下载 Poppler
           $popplerUrl = "https://github.com/oschwartz10612/poppler-windows/releases/download/v25.12.0-0/Release-25.12.0-0.zip"
           $zipFile = "poppler.zip"
           Invoke-WebRequest -Uri $popplerUrl -OutFile $zipFile
           
-          # 4. 解压并整理依赖
+          # 4. 解压并移动
           Expand-Archive -Path $zipFile -DestinationPath "poppler_temp"
-          
-          # 获取解压后的内部目录 (例如 Release-25.12.0-0)
           $innerDir = Get-ChildItem -Path "poppler_temp" -Directory | Select-Object -First 1
-          
-          # 将依赖内容复制到打包目录
-          # 最终结构: portable_stage/bin/poppler/Library/bin/pdftotext.exe
           Copy-Item -Path "$($innerDir.FullName)\*" -Destination "$stageDir/bin/poppler" -Recurse -Force
 
-          # 5. 生成最终 ZIP 包
-          # 压缩 portable_stage 下的所有内容到构建输出目录
-          Compress-Archive -Path "$stageDir\*" -DestinationPath "build/bin/SmartReconcile-Windows-Portable.zip" -Force
+          # 5. 调试：打印目录结构 (确认结构是否正确)
+          Write-Host "📦 Staging Directory Structure:"
+          Get-ChildItem -Path $stageDir -Recurse | Select-Object FullName
 
-          # 6. 清理临时文件
+          # 6. 打包 ZIP (进入目录打包，确保根目录干净)
+          Push-Location -Path $stageDir
+          Compress-Archive -Path * -DestinationPath "..\build\bin\SmartReconcile-Windows-Portable.zip" -Force
+          Pop-Location
+
+          # 7. 清理
           Remove-Item $stageDir -Recurse -Force
           Remove-Item $zipFile
           Remove-Item "poppler_temp" -Recurse -Force
