@@ -17,7 +17,7 @@ const data = [
 ];
 
 const StatCard = ({ title, value, icon: Icon, trend }: any) => (
-  <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center space-x-4 hover:shadow-md transition-shadow">
+  <div className="bg-white p-6 rounded-lg border border-gray-200 flex items-center space-x-4">
     <div className="p-3 bg-orange-50 rounded-full">
       <Icon className="w-6 h-6 text-jianshu" />
     </div>
@@ -52,7 +52,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+        <div className="bg-white p-6 rounded-lg border border-gray-200">
           <h3 className="text-lg font-bold text-gray-800 mb-6 border-l-4 border-jianshu pl-3">收支趋势 (2025)</h3>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
@@ -62,16 +62,17 @@ export const Dashboard: React.FC = () => {
                 <YAxis axisLine={false} tickLine={false} tick={{fill: '#888'}} />
                 <Tooltip 
                   cursor={{fill: '#fff7f5'}}
-                  contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #eee', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #eee' }}
+                  isAnimationActive={false}
                 />
-                <Bar dataKey="income" fill="#ea6f5a" radius={[4, 4, 0, 0]} name="收入" />
-                <Bar dataKey="expense" fill="#e5e5e5" radius={[4, 4, 0, 0]} name="支出" />
+                <Bar isAnimationActive={false} dataKey="income" fill="#ea6f5a" radius={[4, 4, 0, 0]} name="收入" />
+                <Bar isAnimationActive={false} dataKey="expense" fill="#e5e5e5" radius={[4, 4, 0, 0]} name="支出" />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex flex-col">
+        <div className="bg-white p-6 rounded-lg border border-gray-200 flex flex-col">
           <div className="flex justify-between items-center mb-6">
              <h3 className="text-lg font-bold text-gray-800 border-l-4 border-jianshu pl-3">
                预警处理 <span className="ml-2 text-xs font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{pendingAlerts.length} 待办</span>

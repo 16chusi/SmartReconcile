@@ -238,7 +238,7 @@ export const Settings: React.FC = () => {
   return (
     <div className="h-full flex flex-col md:flex-row gap-6">
       {/* Sidebar Navigation */}
-      <div className="w-full md:w-64 flex-shrink-0 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden h-fit">
+      <div className="w-full md:w-64 flex-shrink-0 bg-white rounded-xl border border-gray-200 overflow-hidden h-fit">
          <div className="p-4 border-b border-gray-100 bg-gray-50">
             <h2 className="font-bold text-gray-800">设置导航</h2>
          </div>
@@ -266,7 +266,7 @@ export const Settings: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col space-y-4">
         {/* Header */}
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+        <div className="bg-white p-4 rounded-xl border border-gray-200">
            <div>
               <h1 className="text-xl font-bold text-gray-800">{tabs.find(t => t.id === activeTab)?.label}</h1>
               <p className="text-sm text-gray-500">{tabs.find(t => t.id === activeTab)?.desc}</p>
@@ -274,7 +274,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Content Panel */}
-        <div className="flex-1 bg-white p-6 rounded-xl shadow-sm border border-gray-200 overflow-y-auto">
+        <div className="flex-1 bg-white p-6 rounded-xl border border-gray-200 overflow-y-auto">
            {renderContent()}
         </div>
       </div>

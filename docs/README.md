@@ -43,8 +43,13 @@
 
 | 文档 | 说明 |
 |------|------|
-| [15_report_management.md](15_report_management.md) | 报表管理模块（已完成） |
 | [PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md) | PDF 显示完整方案 |
+
+### 五、开发规范
+
+| 文档 | 说明 |
+|------|------|
+| [DEV_GUIDELINES.md](DEV_GUIDELINES.md) | 开发规范与最佳实践 |
 
 ---
 
