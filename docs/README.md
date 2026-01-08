@@ -5,7 +5,7 @@
 | 类型 | 文档 | 说明 |
 |------|------|------|
 | 🚀 启动 | [../QUICK_START.md](../QUICK_START.md) | 3 步快速启动指南 |
-| 📖 总结 | [09_complete_summary.md](09_complete_summary.md) | 完整项目总结 |
+| 📊 报表管理 | [15_report_management.md](15_report_management.md) | 报表管理完整文档 |
 | 🎯 PDF方案 | [PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md) | PDF 显示完整方案 |
 
 ---
@@ -43,6 +43,7 @@
 
 | 文档 | 说明 |
 |------|------|
+| [15_report_management.md](15_report_management.md) | 报表管理模块（已完成） |
 | [PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md) | PDF 显示完整方案 |
 
 ---
@@ -91,12 +92,14 @@
 - ✅ 12_parking_fee_management.md - 实扣停车费
 - ✅ 13_excel_import_fix.md - Excel修复
 
-**总结与参考 (2个)**
-- ✅ 09_complete_summary.md - 完整总结
+**核心解决方案 (2个)**
+- ✅ 15_report_management.md - 报表管理模块（已完成）
 - ✅ PDF_DISPLAY_SOLUTION.md - PDF显示方案
 
 **索引 (1个)**
 - ✅ README.md - 本文件
+
+**注意**: 09_complete_summary.md 已归档（AI模型配置总结），14_reconciliation_design.md 保留为对账模块设计参考
 
 ---
 
@@ -104,7 +107,7 @@
 
 ### 我想...
 - **启动应用** → [../QUICK_START.md](../QUICK_START.md)
-- **了解项目** → [09_complete_summary.md](09_complete_summary.md)
+- **使用报表** → [15_report_management.md](15_report_management.md)
 - **解决 PDF 问题** → [PDF_DISPLAY_SOLUTION.md](PDF_DISPLAY_SOLUTION.md)
 - **配置 AI 模型** → [05_model_ui_design.md](05_model_ui_design.md)
 - **管理停车费** → [12_parking_fee_management.md](12_parking_fee_management.md)
@@ -140,13 +143,15 @@ SmartReconcile/
     │   ├── 12_parking_fee_management.md
     │   └── 13_excel_import_fix.md
     │
-    ├── 📊 总结与参考
-    │   ├── 09_complete_summary.md
-    │   └── PDF_DISPLAY_SOLUTION.md
+    ├── 📊 核心解决方案
+    │   ├── 15_report_management.md      # 报表管理（已完成）
+    │   └── PDF_DISPLAY_SOLUTION.md      # PDF显示方案
     │
     └── 🗑️ 临时文件 (定期清理)
         ├── temp/               # 临时探索 (TEMP_*.md)
         └── WIP/                # 进行中 (WIP_*.md)
+
+**归档文档**: 09_complete_summary.md (AI模型配置总结)
 ```
 
 ---
@@ -158,6 +163,7 @@ SmartReconcile/
 - ✅ **包含图表** - 架构设计包含 19 个 Mermaid 图
 - ✅ **中英双语** - 关键注释双语对照
 - ✅ **快速导航** - 每个文档都有 TOC 目录
+- ✅ **状态标识** - 清晰标注已完成/进行中/归档
 
 ---
 
@@ -196,7 +202,8 @@ find docs/WIP/ -name "WIP_*" -mtime +30 -delete
 
 ---
 
-**最后更新**: 2026-01-07
-**文档版本**: v2.1.0
+**最后更新**: 2026-01-08
+**文档版本**: v2.2.0
 **核心文档**: 14 个
 **临时目录**: 2 个 (temp/, WIP/)
+**归档文档**: 1 个 (09_complete_summary.md)
