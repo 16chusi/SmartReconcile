@@ -28,41 +28,55 @@ jobs:
         with:
           node-version: '20'
 
+      # 安装 NSIS 以支持生成安装包
+      - name: Install NSIS
+        run: choco install nsis
+
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
 
       # 下载并配置 Poppler (Windows)
+      # Wails 构建输出目录默认为 build/bin
+      # 我们需要构建后的结构为:
+      # build/bin/
+      #   ├── SmartReconcile.exe
+      #   └── bin/
+      #       └── poppler/
       - name: Download and Setup Poppler
         run: |
-          # 创建依赖目录
-          New-Item -ItemType Directory -Force -Path "build/bin/bin/poppler"
+          # 创建 Wails 输出目录及其子目录 bin/poppler
+          # 注意：Wails 构建时会清空 build/bin，所以我们需要在 build 之后再放进去，
+          # 或者我们在 build 命令中去掉 -clean 参数（但不推荐），
+          # 最好的办法是先下载到临时目录，构建完成后再移入。
           
-          # 下载 Poppler 最新版 v25.12.0-0
+          # 1. 下载并解压到临时位置 root/temp_deps
+          New-Item -ItemType Directory -Force -Path "temp_deps/bin/poppler"
+          
           Invoke-WebRequest -Uri "https://github.com/oschwartz10612/poppler-windows/releases/download/v25.12.0-0/Release-25.12.0-0.zip" -OutFile "poppler.zip"
-          
-          # 解压到临时目录
           Expand-Archive -Path "poppler.zip" -DestinationPath "poppler_temp"
           
-          # 移动内容到目标目录
-          # 自动查找解压后的第一级目录（忽略具体的版本号文件夹名）
           $popplerSrc = Get-ChildItem -Path "poppler_temp" -Directory | Select-Object -First 1
-          Copy-Item -Path "$($popplerSrc.FullName)\*" -Destination "build/bin/bin/poppler" -Recurse -Force
+          Copy-Item -Path "$($popplerSrc.FullName)\*" -Destination "temp_deps/bin/poppler" -Recurse -Force
           
-          # 清理
+          # 清理下载文件
           Remove-Item "poppler.zip"
           Remove-Item "poppler_temp" -Recurse -Force
 
       - name: Build Application & Installer
-        # -clean: 清理构建目录
-        # -platform windows/amd64: 目标平台
-        # -nsis: 生成安装包 (依赖 build/windows/installer/project.nsi)
+        # -clean: 清理构建目录 (这会删除我们之前可能放进去的东西，所以依赖必须在构建后放入)
         run: |
           wails build -clean -platform windows/amd64 -nsis
+
+      - name: Prepare Portable Package
+        run: |
+          # 将准备好的依赖移动到构建输出目录
+          # 最终结构: build/bin/bin/poppler
+          Copy-Item -Path "temp_deps/bin" -Destination "build/bin" -Recurse -Force
 
       - name: Create Portable Zip
         run: |
           cd build/bin
-          # 打包 exe 和 bin 目录
+          # 此时当前目录下应有 SmartReconcile.exe 和 bin 文件夹
           Compress-Archive -Path "SmartReconcile.exe", "bin" -DestinationPath "SmartReconcile-Windows-Portable.zip"
 
       - name: List Build Artifacts
