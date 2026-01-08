@@ -15,6 +15,13 @@ import { HelpProvider } from './contexts/HelpContext';
 import { AlertProvider } from './contexts/AlertContext';
 import { Login } from './pages/Login';
 import { AlertCenter } from './components/AlertCenter';
+// Report pages
+import { ReportDashboard } from './pages/ReportDashboard';
+import { FinancialSummary } from './pages/FinancialSummary';
+import { CompanyComparison } from './pages/CompanyComparison';
+import { OverdueDetails } from './pages/OverdueDetails';
+import { YearlyTrend } from './pages/YearlyTrend';
+import { ConsumptionTrend } from './pages/ConsumptionTrend';
 
 // 用于传递 fileId 到 TransactionList 的上下文
 interface NavigationContextType {
@@ -24,9 +31,13 @@ interface NavigationContextType {
 
 export const NavigationContext = React.createContext<NavigationContextType>({});
 
+// Report sub-route type
+type ReportSubRoute = 'dashboard' | 'financial-summary' | 'company-comparison' | 'overdue-details' | 'yearly-trend' | 'consumption-trend';
+
 const AppContent: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(AppRoute.DASHBOARD);
+  const [reportSubRoute, setReportSubRoute] = useState<ReportSubRoute>('dashboard');
   const [fileId, setFileId] = useState<number | undefined>(undefined);
 
   if (!isAuthenticated) {
@@ -39,6 +50,14 @@ const AppContent: React.FC = () => {
     } else {
       setFileId(undefined);
     }
+
+    // Handle report sub-routes
+    if (route === AppRoute.REPORTS && data?.subRoute) {
+      setReportSubRoute(data.subRoute);
+    } else if (route === AppRoute.REPORTS && !data?.subRoute) {
+      setReportSubRoute('dashboard');
+    }
+
     setCurrentRoute(route);
   };
 
@@ -65,8 +84,26 @@ const AppContent: React.FC = () => {
       case AppRoute.COMPANIES:
         return <CompanyManagement />;
       case AppRoute.REPORTS:
-        // Redirect to Dashboard for reports (new report page can be added later)
-        return <Dashboard />;
+        // Render report sub-routes
+        const backToDashboard = () => {
+          setReportSubRoute('dashboard');
+        };
+        switch (reportSubRoute) {
+          case 'dashboard':
+            return <ReportDashboard onNavigate={handleNavigate} />;
+          case 'financial-summary':
+            return <FinancialSummary onBack={backToDashboard} />;
+          case 'company-comparison':
+            return <CompanyComparison onBack={backToDashboard} />;
+          case 'overdue-details':
+            return <OverdueDetails onBack={backToDashboard} />;
+          case 'yearly-trend':
+            return <YearlyTrend onBack={backToDashboard} />;
+          case 'consumption-trend':
+            return <ConsumptionTrend onBack={backToDashboard} />;
+          default:
+            return <ReportDashboard onNavigate={handleNavigate} />;
+        }
       case AppRoute.RECONCILIATION:
         return <Reconciliation />;
       default:

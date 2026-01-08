@@ -137,6 +137,48 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class CompanyComparison {
+	    company_name: string;
+	    prepaid_amount: number;
+	    prepaid_times: number;
+	    consumption_amount: number;
+	    consumption_times: number;
+	    balance: number;
+	    is_agency: boolean;
+	    is_negative: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompanyComparison(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.company_name = source["company_name"];
+	        this.prepaid_amount = source["prepaid_amount"];
+	        this.prepaid_times = source["prepaid_times"];
+	        this.consumption_amount = source["consumption_amount"];
+	        this.consumption_times = source["consumption_times"];
+	        this.balance = source["balance"];
+	        this.is_agency = source["is_agency"];
+	        this.is_negative = source["is_negative"];
+	    }
+	}
+	export class CompanyConsumptionTrend {
+	    company_name: string;
+	    monthly_data: Record<string, number>;
+	    total: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompanyConsumptionTrend(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.company_name = source["company_name"];
+	        this.monthly_data = source["monthly_data"];
+	        this.total = source["total"];
+	    }
+	}
 	export class CompanySummary {
 	    companyId: number;
 	    companyName: string;
@@ -314,6 +356,26 @@ export namespace models {
 		}
 	}
 	
+	export class FinancialSummary {
+	    total_income: number;
+	    total_expense: number;
+	    net_balance: number;
+	    company_count: number;
+	    transaction_count: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new FinancialSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.total_income = source["total_income"];
+	        this.total_expense = source["total_expense"];
+	        this.net_balance = source["net_balance"];
+	        this.company_count = source["company_count"];
+	        this.transaction_count = source["transaction_count"];
+	    }
+	}
 	
 	
 	export class ModelConfig {
@@ -377,6 +439,28 @@ export namespace models {
 		    }
 		    return a;
 		}
+	}
+	export class OverdueDetail {
+	    company_name: string;
+	    prepaid_amount: number;
+	    consumption_amount: number;
+	    overdue_amount: number;
+	    reason: string;
+	    last_consumption: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new OverdueDetail(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.company_name = source["company_name"];
+	        this.prepaid_amount = source["prepaid_amount"];
+	        this.consumption_amount = source["consumption_amount"];
+	        this.overdue_amount = source["overdue_amount"];
+	        this.reason = source["reason"];
+	        this.last_consumption = source["last_consumption"];
+	    }
 	}
 	export class Pagination {
 	    page: number;
@@ -712,6 +796,28 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class ReportRequest {
+	    year: string;
+	    month: string;
+	    quarter: string;
+	    start_date: string;
+	    end_date: string;
+	    report_type: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ReportRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.year = source["year"];
+	        this.month = source["month"];
+	        this.quarter = source["quarter"];
+	        this.start_date = source["start_date"];
+	        this.end_date = source["end_date"];
+	        this.report_type = source["report_type"];
+	    }
+	}
 	
 	export class StatementFile {
 	    id: number;
@@ -876,6 +982,24 @@ export namespace models {
 		    }
 		    return a;
 		}
+	}
+	export class TrendData {
+	    month: string;
+	    prepaid: number;
+	    consumption: number;
+	    balance: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new TrendData(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.month = source["month"];
+	        this.prepaid = source["prepaid"];
+	        this.consumption = source["consumption"];
+	        this.balance = source["balance"];
+	    }
 	}
 	
 	export class User {

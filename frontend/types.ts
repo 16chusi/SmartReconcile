@@ -466,3 +466,63 @@ export interface AgencyMapping {
   payment_company: string;
   consumption_company: string;
 }
+
+// ==================== 报表管理类型定义 ====================
+
+// 报表请求参数
+export interface ReportRequest {
+  year?: string;           // 年份
+  month?: string;          // 月份
+  quarter?: string;        // 季度 (Q1, Q2, Q3, Q4)
+  startDate?: string;      // 开始日期 (YYYY-MM-DD)
+  endDate?: string;        // 结束日期 (YYYY-MM-DD)
+  report_type: 'monthly' | 'quarterly' | 'yearly' | 'custom'; // 报表类型
+}
+
+// 财务汇总报表
+export interface FinancialSummary {
+  total_income: number;       // 总收入
+  total_expense: number;      // 总支出
+  net_balance: number;        // 净余额
+  company_count: number;      // 公司数量
+  transaction_count: number;  // 交易笔数
+}
+
+// 公司缴费消费对比
+export interface CompanyComparison {
+  company_name: string;       // 公司名称
+  prepaid_amount: number;     // 缴费金额
+  prepaid_times: number;      // 缴费次数
+  consumption_amount: number; // 消费金额
+  consumption_times: number;  // 消费次数
+  balance: number;            // 余额
+  is_agency: boolean;         // 是否代缴
+  is_negative: boolean;       // 是否欠费
+}
+
+// 欠费明细
+export interface OverdueDetail {
+  company_name: string;       // 公司名称
+  prepaid_amount: number;     // 缴费金额
+  consumption_amount: number; // 消费金额
+  overdue_amount: number;     // 欠费金额（负数）
+  reason: string;             // 欠费原因
+  last_consumption: string;   // 最后消费日期
+}
+
+// 趋势数据
+export interface TrendData {
+  month: string;              // 月份
+  prepaid: number;            // 缴费金额
+  consumption: number;        // 消费金额
+  balance: number;            // 余额
+}
+
+// 公司消费次数趋势
+export interface CompanyConsumptionTrend {
+  company_name: string;       // 公司名称
+  monthly_data: {             // 月度数据
+    [month: string]: number;  // key: "01", "02", ... "12"
+  };
+  total: number;              // 总计
+}

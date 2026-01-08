@@ -23,17 +23,25 @@ export function GetCompanies(arg1:string):Promise<Array<models.Company>>;
 
 export function GetCompany(arg1:number):Promise<models.Company>;
 
+export function GetCompanyComparison(arg1:string,arg2:string):Promise<Array<models.CompanyComparison>>;
+
+export function GetCompanyConsumptionTrend(arg1:string):Promise<Array<models.CompanyConsumptionTrend>>;
+
 export function GetConfig():Promise<models.Config>;
 
 export function GetCurrentUser():Promise<models.User>;
 
 export function GetDefaultModel(arg1:number,arg2:string):Promise<models.ModelConfig>;
 
+export function GetFinancialSummary(arg1:models.ReportRequest):Promise<models.FinancialSummary>;
+
 export function GetModel(arg1:number,arg2:number):Promise<models.ModelConfig>;
 
 export function GetModels(arg1:number):Promise<Array<models.ModelConfig>>;
 
 export function GetModelsByType(arg1:number,arg2:string):Promise<Array<models.ModelConfig>>;
+
+export function GetOverdueDetails(arg1:string,arg2:string):Promise<Array<models.OverdueDetail>>;
 
 export function GetPendingAlerts():Promise<Array<models.SystemAlert>>;
 
@@ -56,6 +64,8 @@ export function GetStatementSummary(arg1:number):Promise<Record<string, any>>;
 export function GetStatementTransactions(arg1:number,arg2:services.TransactionFilters):Promise<models.TransactionListResponse>;
 
 export function GetUnreadAlertCount():Promise<number>;
+
+export function GetYearlyTrendData(arg1:string):Promise<Array<models.TrendData>>;
 
 export function Greet(arg1:string):Promise<string>;
 

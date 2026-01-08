@@ -42,6 +42,14 @@ export function GetCompany(arg1) {
   return window['go']['main']['App']['GetCompany'](arg1);
 }
 
+export function GetCompanyComparison(arg1, arg2) {
+  return window['go']['main']['App']['GetCompanyComparison'](arg1, arg2);
+}
+
+export function GetCompanyConsumptionTrend(arg1) {
+  return window['go']['main']['App']['GetCompanyConsumptionTrend'](arg1);
+}
+
 export function GetConfig() {
   return window['go']['main']['App']['GetConfig']();
 }
@@ -54,6 +62,10 @@ export function GetDefaultModel(arg1, arg2) {
   return window['go']['main']['App']['GetDefaultModel'](arg1, arg2);
 }
 
+export function GetFinancialSummary(arg1) {
+  return window['go']['main']['App']['GetFinancialSummary'](arg1);
+}
+
 export function GetModel(arg1, arg2) {
   return window['go']['main']['App']['GetModel'](arg1, arg2);
 }
@@ -64,6 +76,10 @@ export function GetModels(arg1) {
 
 export function GetModelsByType(arg1, arg2) {
   return window['go']['main']['App']['GetModelsByType'](arg1, arg2);
+}
+
+export function GetOverdueDetails(arg1, arg2) {
+  return window['go']['main']['App']['GetOverdueDetails'](arg1, arg2);
 }
 
 export function GetPendingAlerts() {
@@ -108,6 +124,10 @@ export function GetStatementTransactions(arg1, arg2) {
 
 export function GetUnreadAlertCount() {
   return window['go']['main']['App']['GetUnreadAlertCount']();
+}
+
+export function GetYearlyTrendData(arg1) {
+  return window['go']['main']['App']['GetYearlyTrendData'](arg1);
 }
 
 export function Greet(arg1) {

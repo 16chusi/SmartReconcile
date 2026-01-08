@@ -1,0 +1,217 @@
+import React, { useState } from 'react';
+import {
+  Box, Paper, Typography, Button, Stack,
+  TextField, MenuItem, Table, TableBody, TableCell,
+  TableContainer, TableHead, TableRow, Chip, Alert
+} from '@mui/material';
+import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import html2canvas from 'html2canvas';
+import { reportService, OverdueDetail } from '../services/reportService';
+
+interface OverdueDetailsProps {
+  onBack?: () => void;
+}
+
+export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
+  const [year, setYear] = useState('2025');
+  const [month, setMonth] = useState('11');
+  const [data, setData] = useState<OverdueDetail[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // 获取欠费明细数据
+  const fetchOverdueDetails = async () => {
+    setLoading(true);
+    try {
+      const result = await reportService.getOverdueDetails(year, month);
+      const dataArray = Array.isArray(result) ? result : [];
+      setData(dataArray);
+    } catch (error) {
+      console.error('获取欠费明细失败:', error);
+      setData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 导出图片
+  const exportToImage = async (elementId: string, filename: string) => {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+
+    try {
+      const canvas = await html2canvas(element, {
+        backgroundColor: '#ffffff',
+        scale: 2
+      });
+      const link = document.createElement('a');
+      link.download = `${filename}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+    } catch (error) {
+      console.error('导出图片失败:', error);
+    }
+  };
+
+  // 计算总欠费金额
+  const totalOverdue = (data || []).reduce((sum, item) => sum + Math.abs(item.overdue_amount), 0);
+
+  return (
+    <Box sx={{ p: 3 }}>
+      {/* 标题和返回按钮 */}
+      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
+        {onBack && (
+          <Button
+            variant="outlined"
+            startIcon={<ArrowBackIcon />}
+            onClick={onBack}
+          >
+            返回
+          </Button>
+        )}
+        <Typography variant="h4" fontWeight="bold">
+          欠费明细表
+        </Typography>
+      </Stack>
+
+      {/* 控制面板 */}
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+          <TextField
+            label="年份"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            size="small"
+            sx={{ width: 100 }}
+          />
+          <TextField
+            label="月份"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            size="small"
+            sx={{ width: 100 }}
+            select
+          >
+            {Array.from({ length: 12 }, (_, i) => (
+              <MenuItem key={i+1} value={(i+1).toString().padStart(2, '0')}>
+                {(i+1).toString().padStart(2, '0')}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Button
+            variant="contained"
+            onClick={fetchOverdueDetails}
+            disabled={loading}
+            color="error"
+          >
+            {loading ? '查询中...' : '查询欠费'}
+          </Button>
+        </Stack>
+      </Paper>
+
+      {/* 数据展示 */}
+      {data.length > 0 ? (
+        <>
+          {/* 欠费概览 */}
+          <Paper sx={{ p: 3, mb: 3, bgcolor: '#ffebee' }}>
+            <Typography variant="h6" gutterBottom fontWeight="bold" color="error">
+              欠费概览
+            </Typography>
+            <Stack direction="row" spacing={4} flexWrap="wrap">
+              <Box>
+                <Typography variant="caption" color="text.secondary">欠费公司总数</Typography>
+                <Typography variant="h5" color="error" fontWeight="bold">
+                  {data.length} 家
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">总欠费金额</Typography>
+                <Typography variant="h5" color="error" fontWeight="bold">
+                  ¥{totalOverdue.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">平均欠费</Typography>
+                <Typography variant="h5" color="error" fontWeight="bold">
+                  ¥{(totalOverdue / data.length).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                </Typography>
+              </Box>
+            </Stack>
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              欠费原因分析：无预缴 / 消费超支 / 代缴未补
+            </Alert>
+          </Paper>
+
+          {/* 详细表格 */}
+          <Paper id="overdue-details-table" sx={{ p: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              欠费明细列表
+            </Typography>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>公司名称</TableCell>
+                    <TableCell align="right">缴费金额</TableCell>
+                    <TableCell align="right">消费金额</TableCell>
+                    <TableCell align="right">欠费金额</TableCell>
+                    <TableCell>欠费原因</TableCell>
+                    <TableCell>最后消费日期</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.map((row, index) => (
+                    <TableRow key={index} hover sx={{ bgcolor: '#fff5f5' }}>
+                      <TableCell>
+                        <Typography fontWeight="bold" color="error">
+                          {row.company_name}
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: 'success.main' }}>
+                        ¥{row.prepaid_amount.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: 'error.main' }}>
+                        ¥{row.consumption_amount.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell align="right">
+                        <Typography fontWeight="bold" color="error">
+                          ¥{Math.abs(row.overdue_amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={row.reason}
+                          color="warning"
+                          size="small"
+                          variant="outlined"
+                        />
+                      </TableCell>
+                      <TableCell>{row.last_consumption}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            <Button
+              variant="outlined"
+              sx={{ mt: 2 }}
+              onClick={() => exportToImage('overdue-details-table', '欠费明细表')}
+            >
+              导出图片
+            </Button>
+          </Paper>
+        </>
+      ) : (
+        data.length === 0 && !loading && (
+          <Paper sx={{ p: 6, textAlign: 'center', bgcolor: '#f5f5f5' }}>
+            <Typography variant="h6" color="text.secondary">
+              暂无欠费数据
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              请输入年份和月份查询欠费明细
+            </Typography>
+          </Paper>
+        )
+      )}
+    </Box>
+  );
+};

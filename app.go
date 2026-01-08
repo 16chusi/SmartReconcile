@@ -29,6 +29,8 @@ type App struct {
 	prepaidParkingHandler *handlers.PrepaidParkingHandler
 	parkingFeeHandler     *handlers.ParkingFeeHandler
 	reconciliationHandler *handlers.ReconciliationHandler
+	reportHandler         *handlers.ReportHandler
+	reportService         *services.ReportService
 }
 
 // NewApp creates a new App application struct
@@ -80,6 +82,9 @@ func (a *App) startup(ctx context.Context) {
 		alertService,
 	)
 
+	// 初始化报表服务
+	a.reportService = services.NewReportService(db, prepaidParkingService, parkingFeeService)
+
 	// 初始化 Handler（注入服务）
 	a.authHandler = handlers.NewAuthHandler(authService)
 	a.fileHandler = handlers.NewFileHandler(fileService)
@@ -106,6 +111,9 @@ func (a *App) startup(ctx context.Context) {
 
 	// 初始化对账处理器
 	a.reconciliationHandler = handlers.NewReconciliationHandler(reconciliationService)
+
+	// 初始化报表处理器
+	a.reportHandler = handlers.NewReportHandler(a.reportService)
 
 	// 初始化默认数据
 	if err := db.InitializeDefaultData(); err != nil {
@@ -550,6 +558,53 @@ func (a *App) GetUnreadAlertCount() (int64, error) {
 	}
 	alertService := services.NewAlertService(a.db)
 	return alertService.GetUnreadCount(currentUser.ID)
+}
+
+// ==================== 报表服务 (委托给 ReportService) ====================
+
+// GetFinancialSummary 获取财务汇总报表
+func (a *App) GetFinancialSummary(req models.ReportRequest) (*models.FinancialSummary, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.reportService.GetFinancialSummary(currentUser.ID, req)
+}
+
+// GetCompanyComparison 公司缴费消费对比
+func (a *App) GetCompanyComparison(year, month string) ([]models.CompanyComparison, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.reportService.GetCompanyComparison(currentUser.ID, year, month)
+}
+
+// GetOverdueDetails 欠费明细
+func (a *App) GetOverdueDetails(year, month string) ([]models.OverdueDetail, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.reportService.GetOverdueDetails(currentUser.ID, year, month)
+}
+
+// GetYearlyTrendData 年度趋势数据
+func (a *App) GetYearlyTrendData(year string) ([]models.TrendData, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.reportService.GetYearlyTrendData(currentUser.ID, year)
+}
+
+// GetCompanyConsumptionTrend 公司消费次数趋势
+func (a *App) GetCompanyConsumptionTrend(year string) ([]models.CompanyConsumptionTrend, error) {
+	currentUser, err := a.authHandler.GetCurrentUser()
+	if err != nil {
+		return nil, err
+	}
+	return a.reportService.GetCompanyConsumptionTrend(currentUser.ID, year)
 }
 
 // ==================== 示例方法（保留） ====================

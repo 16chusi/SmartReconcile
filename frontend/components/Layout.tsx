@@ -80,7 +80,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentRoute, onNaviga
           </div>
           {!collapsed && (
             <span className="text-xl font-bold text-jianshu transition-opacity duration-200 tracking-tight">
-              SmartReconcile
+              智能对账
             </span>
           )}
         </div>

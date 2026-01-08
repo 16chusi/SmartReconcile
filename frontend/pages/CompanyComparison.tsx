@@ -1,0 +1,301 @@
+import React, { useState } from 'react';
+import {
+  Box, Paper, Typography, Button, Stack,
+  TextField, MenuItem, Table, TableBody, TableCell,
+  TableContainer, TableHead, TableRow, Chip, TableSortLabel
+} from '@mui/material';
+import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import html2canvas from 'html2canvas';
+import { reportService, CompanyComparison as CompanyComparisonType } from '../services/reportService';
+
+interface CompanyComparisonProps {
+  onBack?: () => void;
+}
+
+export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) => {
+  const [year, setYear] = useState('2025');
+  const [month, setMonth] = useState('11');
+  const [data, setData] = useState<CompanyComparisonType[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [orderBy, setOrderBy] = useState<keyof CompanyComparisonType>('prepaid_amount');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
+
+  // 获取公司缴费消费对比数据
+  const fetchCompanyComparison = async () => {
+    setLoading(true);
+    try {
+      const result = await reportService.getCompanyComparison(year, month);
+      const dataArray = Array.isArray(result) ? result : [];
+      setData(dataArray);
+    } catch (error) {
+      console.error('获取公司缴费消费对比失败:', error);
+      setData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 导出图片
+  const exportToImage = async (elementId: string, filename: string) => {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+
+    try {
+      const canvas = await html2canvas(element, {
+        backgroundColor: '#ffffff',
+        scale: 2
+      });
+      const link = document.createElement('a');
+      link.download = `${filename}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+    } catch (error) {
+      console.error('导出图片失败:', error);
+    }
+  };
+
+  // 排序处理
+  const handleSort = (property: keyof CompanyComparisonType) => {
+    const isAsc = orderBy === property && order === 'asc';
+    setOrder(isAsc ? 'desc' : 'asc');
+    setOrderBy(property);
+  };
+
+  // 排序后的数据
+  const sortedData = (data || []).sort((a, b) => {
+    if (a[orderBy] < b[orderBy]) return order === 'asc' ? -1 : 1;
+    if (a[orderBy] > b[orderBy]) return order === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  // 图表数据（仅显示前10家公司）
+  const chartData = sortedData.slice(0, 10).map(item => ({
+    name: item.company_name,
+    缴费: item.prepaid_amount,
+    消费: item.consumption_amount,
+    余额: item.balance
+  }));
+
+  return (
+    <Box sx={{ p: 3 }}>
+      {/* 标题和返回按钮 */}
+      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
+        {onBack && (
+          <Button
+            variant="outlined"
+            startIcon={<ArrowBackIcon />}
+            onClick={onBack}
+          >
+            返回
+          </Button>
+        )}
+        <Typography variant="h4" fontWeight="bold">
+          公司缴费消费对比
+        </Typography>
+      </Stack>
+
+      {/* 控制面板 */}
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+          <TextField
+            label="年份"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            size="small"
+            sx={{ width: 100 }}
+          />
+          <TextField
+            label="月份"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            size="small"
+            sx={{ width: 100 }}
+            select
+          >
+            {Array.from({ length: 12 }, (_, i) => (
+              <MenuItem key={i+1} value={(i+1).toString().padStart(2, '0')}>
+                {(i+1).toString().padStart(2, '0')}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Button
+            variant="contained"
+            onClick={fetchCompanyComparison}
+            disabled={loading}
+          >
+            {loading ? '查询中...' : '查询'}
+          </Button>
+        </Stack>
+      </Paper>
+
+      {/* 数据展示 */}
+      {data.length > 0 && (
+        <>
+          {/* 统计概览 */}
+          <Paper sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
+            <Typography variant="h6" gutterBottom fontWeight="bold">
+              统计概览
+            </Typography>
+            <Stack direction="row" spacing={4} flexWrap="wrap">
+              <Box>
+                <Typography variant="caption" color="text.secondary">总缴费公司数</Typography>
+                <Typography variant="h5" color="success.main" fontWeight="bold">
+                  {data.filter(d => d.prepaid_amount > 0).length} 家
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">总消费公司数</Typography>
+                <Typography variant="h5" color="error.main" fontWeight="bold">
+                  {data.filter(d => d.consumption_amount > 0).length} 家
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">欠费公司数</Typography>
+                <Typography variant="h5" color="error" fontWeight="bold">
+                  {data.filter(d => d.is_negative).length} 家
+                </Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">代缴公司数</Typography>
+                <Typography variant="h5" color="info.main" fontWeight="bold">
+                  {data.filter(d => d.is_agency).length} 家
+                </Typography>
+              </Box>
+            </Stack>
+          </Paper>
+
+          {/* 图表区域 */}
+          <Paper id="company-comparison-chart" sx={{ p: 3, mb: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              缴费/消费对比（前10家公司）
+            </Typography>
+            <Box sx={{ height: 400 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="缴费" fill="#4caf50" />
+                  <Bar dataKey="消费" fill="#f44336" />
+                  <Bar dataKey="余额" fill="#2196f3" />
+                </BarChart>
+              </ResponsiveContainer>
+            </Box>
+            <Button
+              variant="outlined"
+              sx={{ mt: 2 }}
+              onClick={() => exportToImage('company-comparison-chart', '公司缴费消费对比')}
+            >
+              导出图片
+            </Button>
+          </Paper>
+
+          {/* 详细表格 */}
+          <Paper id="company-comparison-table" sx={{ p: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              详细数据
+            </Typography>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>
+                      <TableSortLabel
+                        active={orderBy === 'company_name'}
+                        direction={orderBy === 'company_name' ? order : 'asc'}
+                        onClick={() => handleSort('company_name')}
+                      >
+                        公司名称
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell align="right">
+                      <TableSortLabel
+                        active={orderBy === 'prepaid_amount'}
+                        direction={orderBy === 'prepaid_amount' ? order : 'asc'}
+                        onClick={() => handleSort('prepaid_amount')}
+                      >
+                        缴费金额
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell align="right">
+                      <TableSortLabel
+                        active={orderBy === 'prepaid_times'}
+                        direction={orderBy === 'prepaid_times' ? order === 'asc' ? 'desc' : 'asc' : 'asc'}
+                        onClick={() => handleSort('prepaid_times')}
+                      >
+                        缴费次数
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell align="right">
+                      <TableSortLabel
+                        active={orderBy === 'consumption_amount'}
+                        direction={orderBy === 'consumption_amount' ? order : 'asc'}
+                        onClick={() => handleSort('consumption_amount')}
+                      >
+                        消费金额
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell align="right">
+                      <TableSortLabel
+                        active={orderBy === 'consumption_times'}
+                        direction={orderBy === 'consumption_times' ? order === 'asc' ? 'desc' : 'asc' : 'asc'}
+                        onClick={() => handleSort('consumption_times')}
+                      >
+                        消费次数
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell align="right">
+                      <TableSortLabel
+                        active={orderBy === 'balance'}
+                        direction={orderBy === 'balance' ? order : 'asc'}
+                        onClick={() => handleSort('balance')}
+                      >
+                        余额
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell align="center">状态</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {sortedData.map((row, index) => (
+                    <TableRow key={index} hover>
+                      <TableCell>{row.company_name}</TableCell>
+                      <TableCell align="right" sx={{ color: 'success.main', fontWeight: 'bold' }}>
+                        ¥{row.prepaid_amount.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell align="right">{row.prepaid_times}</TableCell>
+                      <TableCell align="right" sx={{ color: 'error.main', fontWeight: 'bold' }}>
+                        ¥{row.consumption_amount.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell align="right">{row.consumption_times}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 'bold', color: row.balance < 0 ? 'error.main' : 'success.main' }}>
+                        ¥{row.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell align="center">
+                        <Stack direction="row" spacing={1} justifyContent="center">
+                          {row.is_negative && <Chip label="欠费" color="error" size="small" />}
+                          {row.is_agency && <Chip label="代缴" color="info" size="small" />}
+                          {!row.is_negative && !row.is_agency && row.balance >= 0 && <Chip label="正常" color="success" size="small" />}
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            <Button
+              variant="outlined"
+              sx={{ mt: 2 }}
+              onClick={() => exportToImage('company-comparison-table', '公司缴费消费对比表')}
+            >
+              导出图片
+            </Button>
+          </Paper>
+        </>
+      )}
+    </Box>
+  );
+};
