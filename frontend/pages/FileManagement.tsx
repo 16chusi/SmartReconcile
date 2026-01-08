@@ -19,10 +19,8 @@ import {
   Stack,
   Tooltip,
   LinearProgress,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
+  Drawer,
+  TablePagination,
 } from '@mui/material';
 import {
   Upload as UploadIcon,
@@ -34,6 +32,7 @@ import {
   CheckCircle as CheckCircleIcon,
   HourglassEmpty as HourglassIcon,
   Error as ErrorIcon,
+  Close as CloseIcon,
 } from '@mui/icons-material';
 import { services } from '../services/factory';
 import { StatementFile } from '../types';
@@ -50,11 +49,15 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
   const [searchQuery, setSearchQuery] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [uploadDialog, setUploadDialog] = useState(false);
+  const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  // 分页状态
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // 加载文件列表
   const loadFiles = useCallback(async () => {
@@ -63,6 +66,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
     try {
       const result = await services.statementFile.getFiles(searchQuery, startDate, endDate);
       setFiles(result);
+      setPage(0); // 重置到第一页
     } catch (err) {
       setError(`加载文件列表失败: ${err}`);
     } finally {
@@ -77,6 +81,19 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
     }, 500);
     return () => clearTimeout(timer);
   }, [searchQuery, loadFiles]);
+
+  // 分页处理
+  const handleChangePage = (event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  // 计算当前页数据
+  const paginatedFiles = files.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   // 获取状态图标和颜色
   const getStatusConfig = (status: string) => {
@@ -125,7 +142,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
       setUploadProgress(100);
 
       setSuccess(`文件上传成功: ${result.originalName}`);
-      setUploadDialog(false);
+      setUploadDrawerOpen(false);
 
       // 重置输入
       event.target.value = '';
@@ -269,7 +286,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
           <Button
             variant="contained"
             startIcon={<UploadIcon />}
-            onClick={() => setUploadDialog(true)}
+            onClick={() => setUploadDrawerOpen(true)}
           >
             上传文件
           </Button>
@@ -277,7 +294,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
       </Box>
 
       {/* 搜索栏 */}
-      <Card sx={{ mb: 2, p: 2 }}>
+      <Card variant="outlined" sx={{ mb: 2, p: 2 }}>
         <Stack direction="row" spacing={2} alignItems="center">
           <TextField
             sx={{ flex: 2 }}
@@ -327,8 +344,8 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
       </Card>
 
       {/* 文件列表表格 */}
-      <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-        <TableContainer sx={{ maxHeight: 'calc(100vh - 280px)' }}>
+      <Paper variant="outlined" sx={{ width: '100%', overflow: 'hidden' }}>
+        <TableContainer sx={{ maxHeight: 600 }}>
           <Table stickyHeader>
             <TableHead>
               <TableRow>
@@ -358,7 +375,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
                   </TableCell>
                 </TableRow>
               ) : (
-                files.map((file) => {
+                paginatedFiles.map((file) => {
                   const statusConfig = getStatusConfig(file.status);
                   return (
                     <TableRow
@@ -481,62 +498,93 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
             </TableBody>
           </Table>
         </TableContainer>
+        <TablePagination
+          rowsPerPageOptions={[10, 25, 50, 100]}
+          component="div"
+          count={files.length}
+          rowsPerPage={rowsPerPage}
+          page={page}
+          onPageChange={handleChangePage}
+          onRowsPerPageChange={handleChangeRowsPerPage}
+          labelRowsPerPage="每页行数:"
+          labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`}`}
+        />
       </Paper>
 
-      {/* 上传对话框 */}
-      <Dialog open={uploadDialog} onClose={() => !uploading && setUploadDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>上传对账单文件</DialogTitle>
-        <DialogContent>
-          <Box sx={{ p: 2 }}>
-            <Alert severity="info" sx={{ mb: 2 }}>
-              请上传 PDF 格式的银行对账单。系统会自动解析表格数据并进行验证。
-            </Alert>
-            <Box
-              sx={{
-                border: '2px dashed #ccc',
-                borderRadius: 2,
-                p: 4,
-                textAlign: 'center',
-                cursor: uploading ? 'not-allowed' : 'pointer',
-                ...(uploading ? {} : { '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' } }),
-              }}
-            >
-              <input
-                accept="application/pdf"
-                style={{ display: 'none' }}
-                id="file-upload"
-                type="file"
-                onChange={handleFileUpload}
-                disabled={uploading}
-              />
-              <label htmlFor="file-upload" style={{ cursor: uploading ? 'not-allowed' : 'pointer', width: '100%' }}>
-                <Box sx={{ pointerEvents: 'none' }}>
-                  <UploadIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
-                  <Typography variant="body1" gutterBottom>
-                    {uploading ? '正在上传...' : '点击或拖拽 PDF 文件到此处'}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    支持单个 PDF 文件上传
-                  </Typography>
-                </Box>
-              </label>
-            </Box>
-            {uploading && (
-              <Box sx={{ mt: 2 }}>
-                <LinearProgress variant="determinate" value={uploadProgress} />
-                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block', textAlign: 'center' }}>
-                  {uploadProgress}%
+      {/* 上传抽屉 */}
+      <Drawer
+        anchor="right"
+        open={uploadDrawerOpen}
+        onClose={() => !uploading && setUploadDrawerOpen(false)}
+        PaperProps={{ sx: { width: { xs: '100%', sm: 500 }, p: 3 } }}
+      >
+        <Box>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+            <Typography variant="h6" fontWeight="bold">
+              上传对账单文件
+            </Typography>
+            <IconButton onClick={() => setUploadDrawerOpen(false)} disabled={uploading}>
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+
+          <Alert severity="info" sx={{ mb: 3 }}>
+            请上传 PDF 格式的银行对账单。系统会自动解析表格数据并进行验证。
+          </Alert>
+
+          <Box
+            sx={{
+              border: '2px dashed #ccc',
+              borderRadius: 2,
+              p: 4,
+              textAlign: 'center',
+              cursor: uploading ? 'not-allowed' : 'pointer',
+              transition: 'all 0.2s',
+              ...(uploading ? {} : { '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' } }),
+            }}
+          >
+            <input
+              accept="application/pdf"
+              style={{ display: 'none' }}
+              id="file-upload"
+              type="file"
+              onChange={handleFileUpload}
+              disabled={uploading}
+            />
+            <label htmlFor="file-upload" style={{ cursor: uploading ? 'not-allowed' : 'pointer', width: '100%' }}>
+              <Box sx={{ pointerEvents: 'none' }}>
+                <UploadIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
+                <Typography variant="body1" gutterBottom>
+                  {uploading ? '正在上传...' : '点击或拖拽 PDF 文件到此处'}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  支持单个 PDF 文件上传
                 </Typography>
               </Box>
-            )}
+            </label>
           </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setUploadDialog(false)} disabled={uploading}>
-            取消
-          </Button>
-        </DialogActions>
-      </Dialog>
+
+          {uploading && (
+            <Box sx={{ mt: 3 }}>
+              <Typography variant="body2" sx={{ mb: 1, textAlign: 'center' }}>
+                上传进度: {uploadProgress}%
+              </Typography>
+              <LinearProgress variant="determinate" value={uploadProgress} />
+            </Box>
+          )}
+
+          <Box sx={{ mt: 4 }}>
+            <Button
+              fullWidth
+              variant="outlined"
+              onClick={() => setUploadDrawerOpen(false)}
+              disabled={uploading}
+            >
+              取消
+            </Button>
+          </Box>
+        </Box>
+      </Drawer>
 
     </Box>
   );

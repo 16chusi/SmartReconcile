@@ -88,7 +88,7 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
       </Stack>
 
       {/* 控制面板 */}
-      <Paper sx={{ p: 2, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
           <TextField
             label="年份"
@@ -111,7 +111,7 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
       {data.length > 0 && (
         <>
           {/* 年度汇总 */}
-          <Paper sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
+          <Paper variant="outlined" sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
             <Typography variant="h6" gutterBottom fontWeight="bold">
               {year}年度汇总
             </Typography>
@@ -144,7 +144,7 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
           </Paper>
 
           {/* 月度趋势折线图 */}
-          <Paper id="yearly-trend-line" sx={{ p: 3, mb: 3 }}>
+          <Paper variant="outlined" id="yearly-trend-line" sx={{ p: 3, mb: 3 }}>
             <Typography variant="h6" gutterBottom>
               月度趋势（折线图）
             </Typography>
@@ -156,9 +156,9 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="prepaid" stroke="#4caf50" name="缴费" strokeWidth={2} />
-                  <Line type="monotone" dataKey="consumption" stroke="#f44336" name="消费" strokeWidth={2} />
-                  <Line type="monotone" dataKey="balance" stroke="#2196f3" name="余额" strokeWidth={2} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="prepaid" stroke="#4caf50" name="缴费" strokeWidth={2} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="consumption" stroke="#f44336" name="消费" strokeWidth={2} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="balance" stroke="#2196f3" name="余额" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             </Box>
@@ -172,7 +172,7 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
           </Paper>
 
           {/* 月度趋势柱状图 */}
-          <Paper id="yearly-trend-bar" sx={{ p: 3, mb: 3 }}>
+          <Paper variant="outlined" id="yearly-trend-bar" sx={{ p: 3, mb: 3 }}>
             <Typography variant="h6" gutterBottom>
               月度趋势（柱状图）
             </Typography>
@@ -184,9 +184,9 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="prepaid" fill="#4caf50" name="缴费" />
-                  <Bar dataKey="consumption" fill="#f44336" name="消费" />
-                  <Bar dataKey="balance" fill="#2196f3" name="余额" />
+                  <Bar isAnimationActive={false} dataKey="prepaid" fill="#4caf50" name="缴费" />
+                  <Bar isAnimationActive={false} dataKey="consumption" fill="#f44336" name="消费" />
+                  <Bar isAnimationActive={false} dataKey="balance" fill="#2196f3" name="余额" />
                 </BarChart>
               </ResponsiveContainer>
             </Box>
@@ -200,7 +200,7 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
           </Paper>
 
           {/* 收支占比饼图 */}
-          <Paper id="yearly-trend-pie" sx={{ p: 3, mb: 3 }}>
+          <Paper variant="outlined" id="yearly-trend-pie" sx={{ p: 3, mb: 3 }}>
             <Typography variant="h6" gutterBottom>
               年度收支占比
             </Typography>
@@ -208,6 +208,7 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
+                    isAnimationActive={false}
                     data={pieData}
                     dataKey="value"
                     nameKey="name"
@@ -234,12 +235,12 @@ export const YearlyTrend: React.FC<YearlyTrendProps> = ({ onBack }) => {
           </Paper>
 
           {/* 详细数据表格 */}
-          <Paper id="yearly-trend-table" sx={{ p: 3 }}>
+          <Paper variant="outlined" id="yearly-trend-table" sx={{ p: 3 }}>
             <Typography variant="h6" gutterBottom>
               详细数据
             </Typography>
             <Box sx={{ overflowX: 'auto' }}>
-              <TableContainer>
+              <TableContainer component={Paper} variant="outlined">
                 <Table size="small">
                   <TableHead>
                     <TableRow>

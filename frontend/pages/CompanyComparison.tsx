@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Box, Paper, Typography, Button, Stack,
   TextField, MenuItem, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Chip, TableSortLabel
+  TableContainer, TableHead, TableRow, Chip, TableSortLabel, TablePagination
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -20,6 +20,10 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
   const [loading, setLoading] = useState(false);
   const [orderBy, setOrderBy] = useState<keyof CompanyComparisonType>('prepaid_amount');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
+  
+  // 分页状态
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // 获取公司缴费消费对比数据
   const fetchCompanyComparison = async () => {
@@ -28,6 +32,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
       const result = await reportService.getCompanyComparison(year, month);
       const dataArray = Array.isArray(result) ? result : [];
       setData(dataArray);
+      setPage(0); // 重置到第一页
     } catch (error) {
       console.error('获取公司缴费消费对比失败:', error);
       setData([]);
@@ -62,12 +67,29 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
     setOrderBy(property);
   };
 
+  // 分页处理
+  const handleChangePage = (event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
   // 排序后的数据
-  const sortedData = (data || []).sort((a, b) => {
-    if (a[orderBy] < b[orderBy]) return order === 'asc' ? -1 : 1;
-    if (a[orderBy] > b[orderBy]) return order === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = useMemo(() => {
+    return (data || []).slice().sort((a, b) => {
+      if (a[orderBy] < b[orderBy]) return order === 'asc' ? -1 : 1;
+      if (a[orderBy] > b[orderBy]) return order === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }, [data, orderBy, order]);
+
+  // 当前页数据
+  const pageData = useMemo(() => {
+    return sortedData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+  }, [sortedData, page, rowsPerPage]);
 
   // 图表数据（仅显示前10家公司）
   const chartData = sortedData.slice(0, 10).map(item => ({
@@ -96,7 +118,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
       </Stack>
 
       {/* 控制面板 */}
-      <Paper sx={{ p: 2, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
           <TextField
             label="年份"
@@ -133,7 +155,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
       {data.length > 0 && (
         <>
           {/* 统计概览 */}
-          <Paper sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
+          <Paper variant="outlined" sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
             <Typography variant="h6" gutterBottom fontWeight="bold">
               统计概览
             </Typography>
@@ -166,7 +188,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
           </Paper>
 
           {/* 图表区域 */}
-          <Paper id="company-comparison-chart" sx={{ p: 3, mb: 3 }}>
+          <Paper variant="outlined" id="company-comparison-chart" sx={{ p: 3, mb: 3 }}>
             <Typography variant="h6" gutterBottom>
               缴费/消费对比（前10家公司）
             </Typography>
@@ -194,15 +216,15 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
           </Paper>
 
           {/* 详细表格 */}
-          <Paper id="company-comparison-table" sx={{ p: 3 }}>
+          <Paper variant="outlined" id="company-comparison-table" sx={{ p: 3 }}>
             <Typography variant="h6" gutterBottom>
               详细数据
             </Typography>
-            <TableContainer>
-              <Table size="small">
+            <TableContainer sx={{ maxHeight: 600 }}>
+              <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
-                    <TableCell>
+                    <TableCell sx={{ bgcolor: 'background.paper' }}>
                       <TableSortLabel
                         active={orderBy === 'company_name'}
                         direction={orderBy === 'company_name' ? order : 'asc'}
@@ -211,7 +233,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                         公司名称
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>
                       <TableSortLabel
                         active={orderBy === 'prepaid_amount'}
                         direction={orderBy === 'prepaid_amount' ? order : 'asc'}
@@ -220,7 +242,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                         缴费金额
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>
                       <TableSortLabel
                         active={orderBy === 'prepaid_times'}
                         direction={orderBy === 'prepaid_times' ? order === 'asc' ? 'desc' : 'asc' : 'asc'}
@@ -229,7 +251,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                         缴费次数
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>
                       <TableSortLabel
                         active={orderBy === 'consumption_amount'}
                         direction={orderBy === 'consumption_amount' ? order : 'asc'}
@@ -238,7 +260,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                         消费金额
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>
                       <TableSortLabel
                         active={orderBy === 'consumption_times'}
                         direction={orderBy === 'consumption_times' ? order === 'asc' ? 'desc' : 'asc' : 'asc'}
@@ -247,7 +269,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                         消费次数
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>
                       <TableSortLabel
                         active={orderBy === 'balance'}
                         direction={orderBy === 'balance' ? order : 'asc'}
@@ -256,11 +278,11 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                         余额
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="center">状态</TableCell>
+                    <TableCell align="center" sx={{ bgcolor: 'background.paper' }}>状态</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {sortedData.map((row, index) => (
+                  {pageData.map((row, index) => (
                     <TableRow key={index} hover>
                       <TableCell>{row.company_name}</TableCell>
                       <TableCell align="right" sx={{ color: 'success.main', fontWeight: 'bold' }}>
@@ -286,12 +308,23 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                 </TableBody>
               </Table>
             </TableContainer>
+            <TablePagination
+              rowsPerPageOptions={[10, 25, 50, 100]}
+              component="div"
+              count={sortedData.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handleChangePage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+              labelRowsPerPage="每页行数:"
+              labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`}`}
+            />
             <Button
               variant="outlined"
               sx={{ mt: 2 }}
               onClick={() => exportToImage('company-comparison-table', '公司缴费消费对比表')}
             >
-              导出图片
+              导出图片（当前页）
             </Button>
           </Paper>
         </>

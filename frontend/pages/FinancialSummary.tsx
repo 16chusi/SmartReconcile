@@ -104,7 +104,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
       </Stack>
 
       {/* 控制面板 */}
-      <Paper sx={{ p: 2, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
           {/* 报表类型 */}
           <ToggleButtonGroup
@@ -211,7 +211,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
 
       {/* 统计概览 */}
       {data && (
-        <Paper id="summary-card" sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
+        <Paper variant="outlined" id="summary-card" sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
           <Typography variant="h6" gutterBottom fontWeight="bold">
             统计概览
           </Typography>
@@ -261,7 +261,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
       {data && (
         <>
           {/* 缴费/消费对比图 */}
-          <Paper sx={{ p: 3, mb: 3 }}>
+          <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
             <Typography variant="h6" gutterBottom>
               缴费/消费对比
             </Typography>
@@ -287,7 +287,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
 
           {/* 年度趋势图（仅年度报表显示） */}
           {reportType === 'yearly' && trendData.length > 0 && (
-            <Paper sx={{ p: 3, mb: 3 }} id="trend-chart">
+            <Paper variant="outlined" sx={{ p: 3, mb: 3 }} id="trend-chart">
               <Typography variant="h6" gutterBottom>
                 年度趋势（月度）
               </Typography>
@@ -316,7 +316,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
           )}
 
           {/* 饼图 */}
-          <Paper sx={{ p: 3 }}>
+          <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h6" gutterBottom>
               收支占比
             </Typography>

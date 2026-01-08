@@ -68,7 +68,7 @@ const SummaryCard: React.FC<SummaryCardProps> = React.memo(({ totalAmount, total
   const formattedAmount = useMemo(() => formatAmount(totalAmount), [totalAmount]);
 
   return (
-    <Card sx={{ p: 2, mb: 2, bgcolor: '#f5f5f5' }}>
+    <Card variant="outlined" sx={{ p: 2, mb: 2, bgcolor: '#f5f5f5' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} useFlexGap flexWrap="wrap">
         <Box sx={{ flex: 1, minWidth: 150, textAlign: 'center' }}>
           <Typography variant="caption" color="text.secondary">总金额</Typography>
@@ -191,8 +191,8 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
           </Typography>
 
           <Paper variant="outlined" sx={{ mb: 2 }}>
-            <TableContainer>
-              <Table size="small">
+            <TableContainer sx={{ maxHeight: 400 }}>
+              <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'grey.100' }}>
                     <TableCell sx={{ fontWeight: 'bold' }}>日期</TableCell>
@@ -252,6 +252,7 @@ const DetailDrawer: React.FC<DetailDrawerProps> = React.memo(({ open, onClose, d
               onPageChange={handleChangePage}
               onRowsPerPageChange={handleChangeRowsPerPage}
               labelRowsPerPage="每页行数:"
+              labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`}`}
             />
           </Paper>
         </Box>
@@ -349,8 +350,24 @@ interface SummaryTableProps {
 }
 
 const SummaryTable: React.FC<SummaryTableProps> = React.memo(({ summaries, loading, onOpenDetail }) => {
+  // 分页状态
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
+  const handleChangePage = (event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  // 分页数据
+  const paginatedSummaries = summaries.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+
   return (
-    <Paper sx={{ width: '100%', overflow: 'hidden' }}>
+    <Paper variant="outlined" sx={{ width: '100%', overflow: 'hidden' }}>
       <TableContainer sx={{ maxHeight: 'calc(100vh - 450px)' }}>
         <Table stickyHeader>
           <TableHead>
@@ -379,13 +396,13 @@ const SummaryTable: React.FC<SummaryTableProps> = React.memo(({ summaries, loadi
                 </TableCell>
               </TableRow>
             ) : (
-              summaries.map((comp, idx) => (
+              paginatedSummaries.map((comp, idx) => (
                 <TableRow
                   key={comp.companyId || comp.companyName}
                   hover
                   sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
                 >
-                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell>{page * rowsPerPage + idx + 1}</TableCell>
                   <TableCell>
                     <Typography variant="body2" fontWeight="medium">
                       {comp.companyName}
@@ -419,6 +436,17 @@ const SummaryTable: React.FC<SummaryTableProps> = React.memo(({ summaries, loadi
           </TableBody>
         </Table>
       </TableContainer>
+      <TablePagination
+        rowsPerPageOptions={[10, 25, 50, 100]}
+        component="div"
+        count={summaries.length}
+        rowsPerPage={rowsPerPage}
+        page={page}
+        onPageChange={handleChangePage}
+        onRowsPerPageChange={handleChangeRowsPerPage}
+        labelRowsPerPage="每页行数:"
+        labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`}`}
+      />
     </Paper>
   );
 });
@@ -444,7 +472,7 @@ export const PrepaidParking: React.FC = () => {
     startDate: defaultStartDate,
     endDate: defaultEndDate,
     page: 1,
-    pageSize: 1000, // 获取所有汇总，前端分页或滚动
+    pageSize: 1000, // 获取所有汇总，前端分页
   });
 
   const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
@@ -574,7 +602,7 @@ export const PrepaidParking: React.FC = () => {
       />
 
       {/* 筛选面板 - 平铺显示 */}
-      <Card sx={{ mb: 2, p: 2 }}>
+      <Card variant="outlined" sx={{ mb: 2, p: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-end">
           <TextField
             label="消费公司（模糊查询）"

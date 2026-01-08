@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Box, Paper, Typography, Button, Stack,
   TextField, MenuItem, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Chip, Alert
+  TableContainer, TableHead, TableRow, Chip, Alert, TablePagination
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import html2canvas from 'html2canvas';
@@ -18,6 +18,10 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
   const [data, setData] = useState<OverdueDetail[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // 分页状态
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
   // 获取欠费明细数据
   const fetchOverdueDetails = async () => {
     setLoading(true);
@@ -25,6 +29,7 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
       const result = await reportService.getOverdueDetails(year, month);
       const dataArray = Array.isArray(result) ? result : [];
       setData(dataArray);
+      setPage(0); // 重置到第一页
     } catch (error) {
       console.error('获取欠费明细失败:', error);
       setData([]);
@@ -52,6 +57,19 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
     }
   };
 
+  // 分页处理
+  const handleChangePage = (event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  // 计算当前页数据
+  const pageData = data.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+
   // 计算总欠费金额
   const totalOverdue = (data || []).reduce((sum, item) => sum + Math.abs(item.overdue_amount), 0);
 
@@ -74,7 +92,7 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
       </Stack>
 
       {/* 控制面板 */}
-      <Paper sx={{ p: 2, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
           <TextField
             label="年份"
@@ -112,7 +130,7 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
       {data.length > 0 ? (
         <>
           {/* 欠费概览 */}
-          <Paper sx={{ p: 3, mb: 3, bgcolor: '#ffebee' }}>
+          <Paper variant="outlined" sx={{ p: 3, mb: 3, bgcolor: '#ffebee' }}>
             <Typography variant="h6" gutterBottom fontWeight="bold" color="error">
               欠费概览
             </Typography>
@@ -142,24 +160,24 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
           </Paper>
 
           {/* 详细表格 */}
-          <Paper id="overdue-details-table" sx={{ p: 3 }}>
+          <Paper variant="outlined" id="overdue-details-table" sx={{ p: 3 }}>
             <Typography variant="h6" gutterBottom>
               欠费明细列表
             </Typography>
-            <TableContainer>
-              <Table size="small">
+            <TableContainer sx={{ maxHeight: 600 }}>
+              <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
-                    <TableCell>公司名称</TableCell>
-                    <TableCell align="right">缴费金额</TableCell>
-                    <TableCell align="right">消费金额</TableCell>
-                    <TableCell align="right">欠费金额</TableCell>
-                    <TableCell>欠费原因</TableCell>
-                    <TableCell>最后消费日期</TableCell>
+                    <TableCell sx={{ bgcolor: 'background.paper' }}>公司名称</TableCell>
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>缴费金额</TableCell>
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>消费金额</TableCell>
+                    <TableCell align="right" sx={{ bgcolor: 'background.paper' }}>欠费金额</TableCell>
+                    <TableCell sx={{ bgcolor: 'background.paper' }}>欠费原因</TableCell>
+                    <TableCell sx={{ bgcolor: 'background.paper' }}>最后消费日期</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {data.map((row, index) => (
+                  {pageData.map((row, index) => (
                     <TableRow key={index} hover sx={{ bgcolor: '#fff5f5' }}>
                       <TableCell>
                         <Typography fontWeight="bold" color="error">
@@ -191,18 +209,29 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
                 </TableBody>
               </Table>
             </TableContainer>
+            <TablePagination
+              rowsPerPageOptions={[10, 25, 50, 100]}
+              component="div"
+              count={data.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handleChangePage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+              labelRowsPerPage="每页行数:"
+              labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`}`}
+            />
             <Button
               variant="outlined"
               sx={{ mt: 2 }}
               onClick={() => exportToImage('overdue-details-table', '欠费明细表')}
             >
-              导出图片
+              导出图片（当前页）
             </Button>
           </Paper>
         </>
       ) : (
         data.length === 0 && !loading && (
-          <Paper sx={{ p: 6, textAlign: 'center', bgcolor: '#f5f5f5' }}>
+          <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', bgcolor: '#f5f5f5' }}>
             <Typography variant="h6" color="text.secondary">
               暂无欠费数据
             </Typography>

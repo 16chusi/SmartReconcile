@@ -230,7 +230,7 @@ const ReconciliationPage: React.FC = () => {
       </Typography>
 
       {/* 控制面板 */}
-      <Card sx={{ p: 2, mb: 3 }}>
+      <Card variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
           <Stack direction="row" spacing={2} alignItems="center">
             <TextField
@@ -267,7 +267,7 @@ const ReconciliationPage: React.FC = () => {
 
       {/* 汇总统计 */}
       {results.length > 0 && (
-        <Card sx={{ p: 2, mb: 3, bgcolor: '#f5f5f5' }}>
+        <Card variant="outlined" sx={{ p: 2, mb: 3, bgcolor: '#f5f5f5' }}>
           <Stack direction="row" spacing={3} alignItems="center">
             <Box>
               <Typography variant="caption" color="text.secondary">公司总数</Typography>
@@ -361,23 +361,23 @@ const ReconciliationPage: React.FC = () => {
 
       {/* 对账结果表格 */}
       {results.length > 0 && (
-        <Card sx={{ p: 2 }}>
+        <Card variant="outlined" sx={{ p: 2 }}>
           <Typography variant="h6" gutterBottom sx={{ fontWeight: 'bold' }}>
             对账结果 ({results.length}家公司)
           </Typography>
-          <TableContainer component={Paper} variant="outlined">
-            <Table>
+          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 600 }}>
+            <Table stickyHeader>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#f5f5f5' }}>
-                  <TableCell>序号</TableCell>
-                  <TableCell>消费公司</TableCell>
-                  <TableCell>预缴费余额</TableCell>
-                  <TableCell>本月消费</TableCell>
-                  <TableCell>最终余额</TableCell>
-                  <TableCell>缴费次数</TableCell>
-                  <TableCell>消费次数</TableCell>
-                  <TableCell>状态</TableCell>
-                  <TableCell>备注</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>序号</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>消费公司</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>预缴费余额</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>本月消费</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>最终余额</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>缴费次数</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>消费次数</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>状态</TableCell>
+                  <TableCell sx={{ bgcolor: '#f5f5f5' }}>备注</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -431,7 +431,7 @@ const ReconciliationPage: React.FC = () => {
 
       {/* 空状态提示 */}
       {results.length === 0 && !loading && (
-        <Card sx={{ p: 6, textAlign: 'center', mt: 3 }}>
+        <Card variant="outlined" sx={{ p: 6, textAlign: 'center', mt: 3 }}>
           <AssessmentIcon sx={{ fontSize: 60, color: 'text.disabled', mb: 2 }} />
           <Typography variant="h6" color="text.secondary" gutterBottom>
             暂无对账数据

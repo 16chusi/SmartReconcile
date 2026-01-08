@@ -18,6 +18,7 @@ import {
   Drawer,
   Alert,
   MenuItem,
+  TablePagination,
 } from '@mui/material';
 import {
   Search as SearchIcon,
@@ -132,7 +133,7 @@ const EditDrawer: React.FC<EditDrawerProps> = React.memo(({ open, onClose, compa
 
         <Box sx={{ maxHeight: '60vh', overflowY: 'auto' }}>
           {Object.keys(monthData).sort().map(month => (
-            <Card key={month} sx={{ p: 2, mb: 1, bgcolor: '#fafafa' }}>
+            <Card variant="outlined" key={month} sx={{ p: 2, mb: 1, bgcolor: '#fafafa' }}>
               <Stack direction="row" spacing={2} alignItems="center">
                 <Box sx={{ width: 60 }}>
                   <Typography variant="subtitle2" fontWeight="bold">
@@ -324,7 +325,7 @@ const ManualEntryDrawer: React.FC<ManualEntryDrawerProps> = React.memo(({ open, 
           )}
 
           {entries.map((entry, index) => (
-            <Card key={entry.id} sx={{ p: 2, mb: 2, bgcolor: '#fafafa' }}>
+            <Card variant="outlined" key={entry.id} sx={{ p: 2, mb: 2, bgcolor: '#fafafa' }}>
               <Stack spacing={2}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Typography variant="subtitle2" sx={{ width: 30 }}>#{index + 1}</Typography>
@@ -662,6 +663,10 @@ export const ParkingFee: React.FC = () => {
   const [editOpen, setEditOpen] = useState(false);
   const [editingCompanyName, setEditingCompanyName] = useState('');
 
+  // 分页状态
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
   // 加载数据
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -673,6 +678,7 @@ export const ParkingFee: React.FC = () => {
       // 加载公司维度的月度汇总数据
       const summaryData = await services.parkingFee.getCompanyMonthlySummary(yearFilter);
       setCompanySummary(summaryData);
+      setPage(0); // Reset page on data reload
     } catch (error) {
       console.error('加载数据失败:', error);
       await ShowMessageDialog('错误', '加载数据失败', 'error');
@@ -710,10 +716,25 @@ export const ParkingFee: React.FC = () => {
     setEditOpen(true);
   };
 
+  // 分页处理
+  const handleChangePage = (event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
   // 公司汇总数据（按年份筛选后显示所有月份数据）
   const filteredCompanySummary = useMemo(() => {
     return companySummary;
   }, [companySummary]);
+
+  // 分页数据
+  const paginatedCompanySummary = useMemo(() => {
+    return filteredCompanySummary.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+  }, [filteredCompanySummary, page, rowsPerPage]);
 
   // 计算总金额和总笔数
   const totalStats = useMemo(() => {
@@ -753,7 +774,7 @@ export const ParkingFee: React.FC = () => {
       </Stack>
 
       {/* 筛选栏 - 只保留年份筛选 */}
-      <Card sx={{ p: 2, mb: 2 }}>
+      <Card variant="outlined" sx={{ p: 2, mb: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
           <TextField
             label="年份筛选"
@@ -777,7 +798,7 @@ export const ParkingFee: React.FC = () => {
       </Card>
 
       {/* 汇总卡片 */}
-      <Card sx={{ p: 2, mb: 2, bgcolor: '#e3f2fd' }}>
+      <Card variant="outlined" sx={{ p: 2, mb: 2, bgcolor: '#e3f2fd' }}>
         <Stack direction="row" spacing={4} alignItems="center">
           <Box>
             <Typography variant="caption" color="text.secondary">总金额</Typography>
@@ -801,7 +822,7 @@ export const ParkingFee: React.FC = () => {
       </Card>
 
       {/* 12个月汇总表格 - 横向滚动，公司名和总计固定 */}
-      <Card sx={{ mb: 3 }}>
+      <Card variant="outlined" sx={{ mb: 3 }}>
         <Box sx={{ p: 2, borderBottom: '1px solid #e0e0e0' }}>
           <Typography variant="subtitle1" fontWeight="bold">
             公司月度汇总
@@ -812,7 +833,7 @@ export const ParkingFee: React.FC = () => {
         </Box>
 
         <Box sx={{ overflowX: 'auto' }}>
-          <TableContainer component={Paper} sx={{ maxHeight: 500 }}>
+          <TableContainer component={Paper} sx={{ maxHeight: 'calc(100vh - 400px)' }}>
             <Table stickyHeader size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: '#f5f5f5' }}>
@@ -877,7 +898,7 @@ export const ParkingFee: React.FC = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredCompanySummary.map((row, index) => (
+                  paginatedCompanySummary.map((row, index) => (
                     <TableRow key={index} hover>
                       <TableCell
                         sx={{
@@ -936,6 +957,17 @@ export const ParkingFee: React.FC = () => {
               </TableBody>
             </Table>
           </TableContainer>
+          <TablePagination
+            rowsPerPageOptions={[10, 25, 50, 100]}
+            component="div"
+            count={filteredCompanySummary.length}
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            labelRowsPerPage="每页行数:"
+            labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`}`}
+          />
         </Box>
       </Card>
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Box, Paper, Typography, Button, Stack,
   TextField, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Chip, Select, MenuItem, FormControl, InputLabel
+  TableContainer, TableHead, TableRow, Chip, Select, MenuItem, FormControl, InputLabel, TablePagination, Alert
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import {
@@ -21,6 +21,10 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
   const [data, setData] = useState<CompanyConsumptionTrend[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // 分页状态
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
   // 获取公司消费次数趋势数据
   const fetchConsumptionTrend = async () => {
     setLoading(true);
@@ -33,6 +37,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
       if (dataArray.length > 0 && selectedCompanies.length === 0) {
         setSelectedCompanies(dataArray.slice(0, 5).map(item => item.company_name));
       }
+      setPage(0); // 重置到第一页
     } catch (error) {
       console.error('获取公司消费次数趋势失败:', error);
       setData([]); // 出错时设置为空数组
@@ -69,14 +74,31 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
     );
   };
 
+  // 分页处理
+  const handleChangePage = (event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
   // 选中公司的数据
   const selectedData = (data || []).filter(item => selectedCompanies.includes(item.company_name));
+
+  // 限制图表显示的公司数量（前10个）
+  const chartDisplayData = selectedData.slice(0, 10);
+  const isChartTruncated = selectedData.length > 10;
+
+  // 当前页数据
+  const pageData = selectedData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   // 转换为图表数据格式
   const chartData = Array.from({ length: 12 }, (_, i) => {
     const month = (i + 1).toString().padStart(2, '0');
     const dataPoint: any = { month };
-    selectedData.forEach(item => {
+    chartDisplayData.forEach(item => {
       dataPoint[item.company_name] = item.monthly_data[month] || 0;
     });
     return dataPoint;
@@ -107,7 +129,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
       </Stack>
 
       {/* 控制面板 */}
-      <Paper sx={{ p: 2, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
           <TextField
             label="年份"
@@ -135,7 +157,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
       {data.length > 0 && (
         <>
           {/* 公司选择 */}
-          <Paper sx={{ p: 2, mb: 3 }}>
+          <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
             <Typography variant="subtitle1" gutterBottom fontWeight="bold">
               选择公司（多选）
             </Typography>
@@ -154,7 +176,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
           </Paper>
 
           {/* 消费次数排行榜 */}
-          <Paper sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
+          <Paper variant="outlined" sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
             <Typography variant="h6" gutterBottom fontWeight="bold">
               消费次数排行榜（前10）
             </Typography>
@@ -172,9 +194,15 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
             </Stack>
           </Paper>
 
+          {isChartTruncated && (
+            <Alert severity="warning" sx={{ mb: 3 }}>
+              已选择 {selectedData.length} 家公司，为保证性能，图表仅展示前 10 家公司的数据。详细数据请查看下方表格。
+            </Alert>
+          )}
+
           {/* 折线图 */}
           {selectedCompanies.length > 0 && (
-            <Paper id="consumption-trend-line" sx={{ p: 3, mb: 3 }}>
+            <Paper variant="outlined" id="consumption-trend-line" sx={{ p: 3, mb: 3 }}>
               <Typography variant="h6" gutterBottom>
                 消费次数走势（折线图）
               </Typography>
@@ -186,7 +214,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
                     <YAxis allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    {selectedData.map((item, index) => {
+                    {chartDisplayData.map((item, index) => {
                       const colors = ['#2196f3', '#4caf50', '#ff9800', '#f44336', '#9c27b0', '#00bcd4', '#795548', '#e91e63', '#3f51b5', '#009688'];
                       return (
                         <Line
@@ -214,7 +242,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
 
           {/* 柱状图 */}
           {selectedCompanies.length > 0 && (
-            <Paper id="consumption-trend-bar" sx={{ p: 3, mb: 3 }}>
+            <Paper variant="outlined" id="consumption-trend-bar" sx={{ p: 3, mb: 3 }}>
               <Typography variant="h6" gutterBottom>
                 消费次数走势（柱状图）
               </Typography>
@@ -226,7 +254,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
                     <YAxis allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    {selectedData.map((item, index) => {
+                    {chartDisplayData.map((item, index) => {
                       const colors = ['#2196f3', '#4caf50', '#ff9800', '#f44336', '#9c27b0', '#00bcd4', '#795548', '#e91e63', '#3f51b5', '#009688'];
                       return (
                         <Bar
@@ -251,25 +279,25 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
           )}
 
           {/* 详细数据表格 */}
-          <Paper id="consumption-trend-table" sx={{ p: 3 }}>
+          <Paper variant="outlined" id="consumption-trend-table" sx={{ p: 3 }}>
             <Typography variant="h6" gutterBottom>
               详细数据
             </Typography>
-            <TableContainer>
-              <Table size="small">
+            <TableContainer sx={{ maxHeight: 600 }}>
+              <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
-                    <TableCell>公司名称</TableCell>
+                    <TableCell sx={{ bgcolor: 'background.paper' }}>公司名称</TableCell>
                     {Array.from({ length: 12 }, (_, i) => (
-                      <TableCell key={i} align="center">
+                      <TableCell key={i} align="center" sx={{ bgcolor: 'background.paper' }}>
                         {(i + 1).toString().padStart(2, '0')}月
                       </TableCell>
                     ))}
-                    <TableCell align="right" sx={{ fontWeight: 'bold' }}>总计</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 'bold', bgcolor: 'background.paper' }}>总计</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {selectedData.map((row, index) => (
+                  {pageData.map((row, index) => (
                     <TableRow key={index} hover>
                       <TableCell>{row.company_name}</TableCell>
                       {Array.from({ length: 12 }, (_, i) => {
@@ -293,12 +321,23 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
                 </TableBody>
               </Table>
             </TableContainer>
+            <TablePagination
+              rowsPerPageOptions={[10, 25, 50, 100]}
+              component="div"
+              count={selectedData.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handleChangePage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+              labelRowsPerPage="每页行数:"
+              labelDisplayedRows={({ from, to, count }) => `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`}`}
+            />
             <Button
               variant="outlined"
               sx={{ mt: 2 }}
               onClick={() => exportToImage('consumption-trend-table', '消费次数数据表')}
             >
-              导出图片
+              导出图片（当前页）
             </Button>
           </Paper>
         </>
