@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -60,10 +62,69 @@ type StatementSummary struct {
 	RecordCount    int
 }
 
+// getPdftotextPath 获取 pdftotext 可执行文件路径
+// 优先级：1. 环境变量中的路径 2. 系统 PATH 3. bin 目录下的捆绑版本
+func getPdftotextPath() (string, error) {
+	// 1. 优先检查环境变量 PDFTOTEXT_PATH
+	envPath := os.Getenv("PDFTOTEXT_PATH")
+	if envPath != "" {
+		if _, err := os.Stat(envPath); err == nil {
+			return envPath, nil
+		}
+	}
+
+	// 2. 检查系统 PATH 中的 pdftotext
+	// 使用 LookPath 查找系统 PATH 中的可执行文件
+	if path, err := exec.LookPath("pdftotext"); err == nil {
+		return path, nil
+	}
+
+	// 3. 查找 bin 目录下的捆绑版本
+	exePath, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	exeDir := filepath.Dir(exePath)
+
+	// 定义可能的路径列表
+	var bundledPaths []string
+
+	// Windows 路径
+	if runtime.GOOS == "windows" {
+		bundledPaths = []string{
+			filepath.Join(exeDir, "bin", "poppler", "Library", "bin", "pdftotext.exe"),
+			filepath.Join(exeDir, "bin", "poppler", "bin", "pdftotext.exe"),
+			filepath.Join(exeDir, "bin", "pdftotext.exe"),
+			filepath.Join("bin", "poppler", "Library", "bin", "pdftotext.exe"), // 相对路径
+		}
+	} else {
+		// Linux/macOS 路径
+		bundledPaths = []string{
+			filepath.Join(exeDir, "bin", "poppler", "bin", "pdftotext"),
+			filepath.Join(exeDir, "bin", "pdftotext"),
+			filepath.Join("bin", "poppler", "bin", "pdftotext"), // 相对路径
+		}
+	}
+
+	for _, bundledPath := range bundledPaths {
+		if _, err := os.Stat(bundledPath); err == nil {
+			return bundledPath, nil
+		}
+	}
+
+	return "", fmt.Errorf("未找到 pdftotext 可执行文件，请安装 poppler 或设置 PDFTOTEXT_PATH 环境变量")
+}
+
 // ParseStatement 解析对账单PDF
 func (p *PDFParserService) ParseStatement(filePath string) (*ParseResult, error) {
+	// 获取 pdftotext 路径
+	pdftotextPath, err := getPdftotextPath()
+	if err != nil {
+		return nil, fmt.Errorf("获取pdftotext路径失败: %v", err)
+	}
+
 	// 调用 pdftotext 提取文本
-	cmd := exec.Command("pdftotext", "-layout", filePath, "-")
+	cmd := exec.Command(pdftotextPath, "-layout", filePath, "-")
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = os.Stderr

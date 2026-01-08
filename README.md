@@ -194,17 +194,67 @@ sudo apt-get install poppler-utils
 
 ---
 
+## 📦 自动发布 (GitHub Actions)
+
+本项目配置了基于 GitHub Actions 的自动构建与发布流程。
+
+### 触发发布
+只需推送一个以 `v` 开头的标签即可触发 Windows 版本的自动构建并发布到 GitHub Release：
+
+```bash
+# 1. 提交代码
+git add .
+git commit -m "feat: your features"
+git push origin main
+
+# 2. 打标签并推送 (触发自动发布)
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+### 发布产物
+GitHub Action 会自动构建：
+- `SmartReconcile.exe` (便携版)
+- `SmartReconcile-installer.exe` (安装包)
+
+---
+
+## 🔄 代码同步 (Dual Push)
+
+项目已配置为同时推送到 GitHub 和 Gitee，确保代码实时备份。
+
+### 配置说明
+当前的 `origin` 包含多个推送地址：
+- **GitHub**: `git@github.com:16chusi/SmartReconcile.git` (用于 CI/CD 和 Release)
+- **Gitee**: `git@gitee.com:duola-tools/SmartReconcile.git` (用于国内备份)
+
+### 推送命令
+使用标准的推送命令即可同步到两个平台：
+```bash
+git push origin main
+```
+
+---
+
 ## 🚀 生产构建
 
+### 自动化构建 (推荐)
+通过推送标签触发 GitHub Actions 自动构建 Windows 平台版本。
+
+### 本地构建
 ```bash
 # 构建前端
 cd frontend && npm run build && cd ..
 
-# 构建应用
-wails build
+# 构建应用 (Windows)
+wails build -platform windows/amd64 -nsis
 
-# 输出: ./build/bin/SmartReconcile
+# 构建应用 (Linux)
+wails build -tags webkit2_41
 ```
+
+输出文件位于: `./build/bin/`
+
 
 ---
 
