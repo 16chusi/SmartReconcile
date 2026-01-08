@@ -2,18 +2,21 @@ import React, { useState, useMemo } from 'react';
 import {
   Box, Paper, Typography, Button, Stack,
   TextField, MenuItem, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Chip, TableSortLabel, TablePagination
+  TableContainer, TableHead, TableRow, Chip, TableSortLabel, TablePagination,
+  Tooltip, IconButton
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { ArrowBack as ArrowBackIcon, HelpOutline as HelpOutlineIcon } from '@mui/icons-material';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 import html2canvas from 'html2canvas';
 import { reportService, CompanyComparison as CompanyComparisonType } from '../services/reportService';
+import { useHelp } from '../contexts/HelpContext';
 
 interface CompanyComparisonProps {
   onBack?: () => void;
 }
 
 export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) => {
+  const { openHelp } = useHelp();
   const [year, setYear] = useState('2025');
   const [month, setMonth] = useState('11');
   const [data, setData] = useState<CompanyComparisonType[]>([]);
@@ -102,19 +105,26 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
   return (
     <Box sx={{ p: 3 }}>
       {/* 标题和返回按钮 */}
-      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
-        {onBack && (
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={onBack}
-          >
-            返回
-          </Button>
-        )}
-        <Typography variant="h4" fontWeight="bold">
-          公司缴费消费对比
-        </Typography>
+      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          {onBack && (
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={onBack}
+            >
+              返回
+            </Button>
+          )}
+          <Typography variant="h4" fontWeight="bold">
+            公司缴费消费对比
+          </Typography>
+        </Stack>
+        <Tooltip title="查看帮助">
+          <IconButton onClick={() => openHelp('reports')} color="primary" size="small">
+            <HelpOutlineIcon />
+          </IconButton>
+        </Tooltip>
       </Stack>
 
       {/* 控制面板 */}
@@ -198,7 +208,7 @@ export const CompanyComparison: React.FC<CompanyComparisonProps> = ({ onBack }) 
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
                   <YAxis />
-                  <Tooltip />
+                  <RechartsTooltip />
                   <Legend />
                   <Bar dataKey="缴费" fill="#4caf50" />
                   <Bar dataKey="消费" fill="#f44336" />

@@ -35,6 +35,8 @@ import {
 import { services } from '../services/factory';
 import { BankTransaction, StatementFile, TransactionFilters } from '../types';
 import { ShowMessageDialog } from '../wailsjs/go/main/App';
+import { useHelp } from '../contexts/HelpContext';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 interface TransactionListProps {
   fileId?: number;
@@ -47,6 +49,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ fileId: propFi
   const [transactions, setTransactions] = useState<BankTransaction[]>([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
+  const { openHelp } = useHelp();
 
   // 筛选条件
   const [filters, setFilters] = useState<TransactionFilters>({
@@ -174,7 +177,12 @@ export const TransactionList: React.FC<TransactionListProps> = ({ fileId: propFi
             )}
           </Box>
         </Stack>
-        <Stack direction="row" spacing={2}>
+        <Stack direction="row" spacing={1}>
+          <Tooltip title="查看帮助">
+            <IconButton onClick={() => openHelp('transactions')} color="primary">
+              <HelpOutlineIcon />
+            </IconButton>
+          </Tooltip>
           <Button
             variant="outlined"
             startIcon={<FilterListIcon />}

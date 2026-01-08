@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, GridLegacy as Grid, Paper, Typography, Card, CardContent, CardActionArea } from '@mui/material';
+import { Box, GridLegacy as Grid, Paper, Typography, Card, CardContent, CardActionArea, Stack, IconButton, Tooltip } from '@mui/material';
 import {
   BarChart as BarChartIcon,
   PieChart as PieChartIcon,
@@ -7,7 +7,9 @@ import {
   Assessment as AssessmentIcon,
   Warning as WarningIcon
 } from '@mui/icons-material';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import { AppRoute } from '../types';
+import { useHelp } from '../contexts/HelpContext';
 
 interface ReportDashboardProps {
   onNavigate: (route: AppRoute, data?: any) => void;
@@ -22,6 +24,7 @@ interface ReportCard {
 }
 
 export const ReportDashboard: React.FC<ReportDashboardProps> = ({ onNavigate }) => {
+  const { openHelp } = useHelp();
 
   const reportCards: ReportCard[] = [
     {
@@ -63,12 +66,21 @@ export const ReportDashboard: React.FC<ReportDashboardProps> = ({ onNavigate }) 
 
   return (
     <Box sx={{ p: 3 }}>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        报表管理
-      </Typography>
-      <Typography variant="subtitle1" color="text.secondary" sx={{ mb: 3 }}>
-        支持可视化图表导出，无需导出Excel，直接用于领导汇报
-      </Typography>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+        <Box>
+          <Typography variant="h4" gutterBottom fontWeight="bold" sx={{ mb: 0 }}>
+            报表管理
+          </Typography>
+          <Typography variant="subtitle1" color="text.secondary">
+            支持可视化图表导出，无需导出Excel，直接用于领导汇报
+          </Typography>
+        </Box>
+        <Tooltip title="查看帮助">
+          <IconButton onClick={() => openHelp('reports')} color="primary">
+            <HelpOutlineIcon />
+          </IconButton>
+        </Tooltip>
+      </Stack>
 
       <Grid container spacing={3}>
         {reportCards.map((card, index) => (

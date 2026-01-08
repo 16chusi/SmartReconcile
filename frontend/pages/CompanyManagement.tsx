@@ -7,8 +7,12 @@ import { services } from '../services/factory';
 import { Company } from '../types';
 import { Drawer } from '../components/ui/Drawer';
 import { ShowMessageDialog } from '../wailsjs/go/main/App';
+import { IconButton, Tooltip } from '@mui/material';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import { useHelp } from '../contexts/HelpContext';
 
 export const CompanyManagement: React.FC = () => {
+  const { openHelp } = useHelp();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -120,13 +124,20 @@ export const CompanyManagement: React.FC = () => {
            <h1 className="text-2xl font-bold text-gray-800">公司管理</h1>
            <p className="text-sm text-gray-500 mt-1">维护合作企业基础信息，管理客户档案</p>
         </div>
-        <button
-          onClick={() => handleOpenDrawer()}
-          className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          <span>新增公司</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <Tooltip title="查看帮助">
+            <IconButton onClick={() => openHelp('companies')} color="primary" size="small">
+              <HelpOutlineIcon />
+            </IconButton>
+          </Tooltip>
+          <button
+            onClick={() => handleOpenDrawer()}
+            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            <span>新增公司</span>
+          </button>
+        </div>
       </div>
 
       {/* Search */}

@@ -7,13 +7,17 @@ import { MOCK_BILLING_DATA, MOCK_COMPANIES } from '../services/mockData';
 import { Drawer } from '../components/ui/Drawer';
 import { MonthlySummary, Company } from '../types';
 import { ShowMessageDialog } from '../wailsjs/go/main/App';
+import { useHelp } from '../contexts/HelpContext';
+import { IconButton, Tooltip } from '@mui/material';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 export const Billing: React.FC = () => {
   const [data, setData] = useState<MonthlySummary[]>(MOCK_BILLING_DATA);
   const [companies, setCompanies] = useState<Company[]>(MOCK_COMPANIES);
   const [searchQuery, setSearchQuery] = useState('');
   const [year, setYear] = useState<number>(new Date().getFullYear());
-  
+  const { openHelp } = useHelp();
+
   // Drawer States
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isManualEntryOpen, setIsManualEntryOpen] = useState(false);
@@ -143,14 +147,20 @@ export const Billing: React.FC = () => {
             <button className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600" title="导出Excel">
                <Download className="w-4 h-4" />
             </button>
-            
-            <button 
+
+            <button
               onClick={() => setIsImportOpen(true)}
               className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>导入单据</span>
             </button>
+
+            <Tooltip title="查看帮助">
+              <IconButton onClick={() => openHelp('billing')} color="primary" size="small">
+                <HelpOutlineIcon />
+              </IconButton>
+            </Tooltip>
 
             <button
                 onClick={() => setIsManualEntryOpen(true)}

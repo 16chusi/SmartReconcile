@@ -45,6 +45,8 @@ import {
 import { dashboardService, DashboardSummary, MonthlyTrend, QuickAction } from '../services/dashboardService';
 import { AppRoute } from '../types';
 import { useAlert } from '../contexts/AlertContext';
+import { useHelp } from '../contexts/HelpContext';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 interface NewDashboardProps {
   onNavigate?: (route: AppRoute, data?: any) => void;
@@ -171,6 +173,7 @@ export const NewDashboard: React.FC<NewDashboardProps> = ({ onNavigate }) => {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const { alerts } = useAlert();
+  const { openHelp } = useHelp();
 
   // 获取首页数据
   const fetchDashboardData = async () => {
@@ -258,14 +261,21 @@ export const NewDashboard: React.FC<NewDashboardProps> = ({ onNavigate }) => {
             最后更新: {new Date().toLocaleString('zh-CN')}
           </Typography>
         </Box>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshCwIcon />}
-          onClick={fetchDashboardData}
-          disabled={loading}
-        >
-          刷新数据
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Tooltip title="查看帮助">
+            <IconButton onClick={() => openHelp('dashboard')} color="primary">
+              <HelpOutlineIcon />
+            </IconButton>
+          </Tooltip>
+          <Button
+            variant="outlined"
+            startIcon={<RefreshCwIcon />}
+            onClick={fetchDashboardData}
+            disabled={loading}
+          >
+            刷新数据
+          </Button>
+        </Stack>
       </Stack>
 
       {/* 关键指标卡片 */}

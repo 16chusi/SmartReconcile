@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 interface HelpContextType {
   isOpen: boolean;
@@ -19,6 +19,30 @@ export const HelpProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const closeHelp = () => setIsOpen(false);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+H or Cmd+H to open help
+      if ((e.ctrlKey || e.metaKey) && e.key === 'h') {
+        e.preventDefault();
+        if (isOpen) {
+          closeHelp();
+        } else {
+          openHelp('index');
+        }
+      }
+
+      // Esc to close help
+      if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        closeHelp();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   return (
     <HelpContext.Provider value={{ isOpen, currentTopic, openHelp, closeHelp }}>

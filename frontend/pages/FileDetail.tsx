@@ -26,9 +26,11 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DownloadIcon from '@mui/icons-material/Download';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import { services } from '../services/factory';
 import { StatementFile, BankTransaction } from '../types';
 import { ExportStatementFile, ShowMessageDialog } from '../wailsjs/go/main/App';
+import { useHelp } from '../contexts/HelpContext';
 
 interface FileDetailProps {
   fileId: number;
@@ -64,6 +66,7 @@ function a11yProps(index: number) {
 }
 
 export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
+  const { openHelp } = useHelp();
   const [file, setFile] = useState<StatementFile | null>(null);
   const [transactions, setTransactions] = useState<BankTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -240,6 +243,11 @@ export const FileDetail: React.FC<FileDetailProps> = ({ fileId, onBack }) => {
           </Box>
         </Stack>
         <Stack direction="row" spacing={1}>
+          <Tooltip title="查看帮助">
+            <IconButton onClick={() => openHelp('files')} color="primary" size="small">
+              <HelpOutlineIcon />
+            </IconButton>
+          </Tooltip>
           <Tooltip title="下载原始文件">
             <IconButton color="primary" onClick={handleDownloadOriginal}>
               <DownloadIcon />

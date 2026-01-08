@@ -32,6 +32,8 @@ import {
 import { services } from '../services/factory';
 import { ParkingFeeRecord, CreateFeeRequest, Company, CompanyMonthlySummary } from '../types';
 import { ShowMessageDialog } from '../wailsjs/go/main/App';
+import { useHelp } from '../contexts/HelpContext';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 // 工具函数：格式化金额
 const formatAmount = (amount: number | undefined): string => {
@@ -646,6 +648,8 @@ const ImportDrawer: React.FC<ImportDrawerProps> = React.memo(({ open, onClose, o
 
 // 主组件
 export const ParkingFee: React.FC = () => {
+  const { openHelp } = useHelp();
+
   // 数据状态
   const [companySummary, setCompanySummary] = useState<CompanyMonthlySummary[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -755,7 +759,12 @@ export const ParkingFee: React.FC = () => {
             Excel导入、手动录入、月度汇总
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Tooltip title="查看帮助">
+            <IconButton onClick={() => openHelp('billing')} color="primary" size="small">
+              <HelpOutlineIcon />
+            </IconButton>
+          </Tooltip>
           <Button
             variant="outlined"
             startIcon={<UploadIcon />}

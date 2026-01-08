@@ -2,23 +2,25 @@ import React, { useState } from 'react';
 import {
   Box, Paper, Typography, Button, Stack,
   ToggleButton, ToggleButtonGroup,
-  TextField, MenuItem
+  TextField, MenuItem, Tooltip, IconButton
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon, HelpOutline as HelpOutlineIcon } from '@mui/icons-material';
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis,
-  CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell,
-  ResponsiveContainer
+  CartesianGrid, Legend, PieChart, Pie, Cell,
+  ResponsiveContainer, Tooltip as RechartsTooltip
 } from 'recharts';
 import html2canvas from 'html2canvas';
 import { reportService, FinancialSummary as FinancialSummaryType, TrendData } from '../services/reportService';
 import { AppRoute } from '../types';
+import { useHelp } from '../contexts/HelpContext';
 
 interface FinancialSummaryProps {
   onBack?: () => void;
 }
 
 export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) => {
+  const { openHelp } = useHelp();
   const [reportType, setReportType] = useState<'monthly' | 'quarterly' | 'yearly' | 'custom'>('monthly');
   const [year, setYear] = useState('2025');
   const [month, setMonth] = useState('11');
@@ -88,19 +90,26 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
   return (
     <Box sx={{ p: 3 }}>
       {/* 标题和返回按钮 */}
-      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
-        {onBack && (
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={onBack}
-          >
-            返回
-          </Button>
-        )}
-        <Typography variant="h4" fontWeight="bold">
-          财务汇总报表
-        </Typography>
+      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          {onBack && (
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={onBack}
+            >
+              返回
+            </Button>
+          )}
+          <Typography variant="h4" fontWeight="bold">
+            财务汇总报表
+          </Typography>
+        </Stack>
+        <Tooltip title="查看帮助">
+          <IconButton onClick={() => openHelp('reports')} color="primary" size="small">
+            <HelpOutlineIcon />
+          </IconButton>
+        </Tooltip>
       </Stack>
 
       {/* 控制面板 */}
@@ -271,7 +280,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" />
                   <YAxis />
-                  <Tooltip />
+                  <RechartsTooltip />
                   <Bar dataKey="value" />
                 </BarChart>
               </ResponsiveContainer>
@@ -297,7 +306,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
                     <YAxis />
-                    <Tooltip />
+                    <RechartsTooltip />
                     <Legend />
                     <Line type="monotone" dataKey="prepaid" stroke="#4caf50" name="缴费" />
                     <Line type="monotone" dataKey="consumption" stroke="#f44336" name="消费" />
@@ -336,7 +345,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({ onBack }) =>
                       <Cell key={`cell-${index}`} fill={entry.fill} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <RechartsTooltip />
                 </PieChart>
               </ResponsiveContainer>
             </Box>

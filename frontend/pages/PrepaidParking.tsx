@@ -36,6 +36,8 @@ import {
 import { services } from '../services/factory';
 import { PrepaidParkingRecord, PrepaidParkingFilter, Company, BankTransaction, PrepaidParkingSummary } from '../types';
 import { ShowMessageDialog } from '../wailsjs/go/main/App';
+import { useHelp } from '../contexts/HelpContext';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 // 工具函数：格式化金额（使用缓存避免重复计算）
 const formatAmountCache = new Map<number, string>();
@@ -453,6 +455,8 @@ const SummaryTable: React.FC<SummaryTableProps> = React.memo(({ summaries, loadi
 
 
 export const PrepaidParking: React.FC = () => {
+  const { openHelp } = useHelp();
+
   // 状态定义
   const [summary, setSummary] = useState<PrepaidParkingSummary>({
     totalAmount: 0,
@@ -584,14 +588,21 @@ export const PrepaidParking: React.FC = () => {
   return (
     <Box sx={{ p: 3 }}>
       {/* 顶部标题 */}
-      <Box sx={{ mb: 2 }}>
-        <Typography variant="h5" fontWeight="bold" display="flex" alignItems="center" gap={1}>
-          <SummarizeIcon color="primary" />
-          预收停车费管理
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          管理银行充值记录，按消费公司汇总并分配
-        </Typography>
+      <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Box>
+          <Typography variant="h5" fontWeight="bold" display="flex" alignItems="center" gap={1}>
+            <SummarizeIcon color="primary" />
+            预收停车费管理
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            管理银行充值记录，按消费公司汇总并分配
+          </Typography>
+        </Box>
+        <Tooltip title="查看帮助">
+          <IconButton onClick={() => openHelp('transactions')} color="primary" size="small">
+            <HelpOutlineIcon />
+          </IconButton>
+        </Tooltip>
       </Box>
 
       {/* 汇总信息 */}

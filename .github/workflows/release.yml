@@ -1,0 +1,58 @@
+name: Build and Release Windows App
+
+on:
+  push:
+    tags:
+      - 'v*' # 当推送 v1.0.0, v0.0.1 等标签时触发
+
+permissions:
+  contents: write # 允许 Action 创建 Release 和上传文件
+
+jobs:
+  build-windows:
+    name: Build for Windows 11
+    runs-on: windows-latest # 使用 Windows 环境构建，确保兼容性
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21' # 推荐使用较新版本
+          check-latest: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      # 可选：如果需要压缩二进制文件体积，取消注释下面两行 (需要 choco install upx)
+      # - name: Install UPX
+      #   run: choco install upx
+
+      - name: Build Application & Installer
+        # -clean: 清理构建目录
+        # -platform windows/amd64: 目标平台
+        # -nsis: 生成安装包 (依赖 build/windows/installer/project.nsi)
+        run: |
+          wails build -clean -platform windows/amd64 -nsis
+
+      - name: List Build Artifacts
+        run: |
+          Get-ChildItem -Path build/bin -Recurse
+
+      - name: Create Release and Upload Assets
+        uses: softprops/action-gh-release@v1
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          # 上传 build/bin 下的所有 exe 文件 (包含安装包和便携版)
+          files: |
+            build/bin/*.exe
+          draft: false
+          prerelease: false
+          generate_release_notes: true # 自动根据 commit 生成更新日志

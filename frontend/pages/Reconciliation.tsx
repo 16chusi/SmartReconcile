@@ -21,6 +21,7 @@ import {
   AlertTitle,
   Divider,
   IconButton,
+  Tooltip,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import {
@@ -33,6 +34,8 @@ import {
 import { services } from '../services/factory';
 import { ReconciliationResult, ReconciliationSnapshot } from '../types';
 import { ShowMessageDialog } from '../wailsjs/go/main/App';
+import { useHelp } from '../contexts/HelpContext';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 // 工具函数：格式化金额
 const formatAmount = (amount: number | undefined): string => {
@@ -65,6 +68,7 @@ const ReconciliationPage: React.FC = () => {
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState<boolean>(false);
   const [page, setPage] = useState<number>(0);
   const [rowsPerPage, setRowsPerPage] = useState<number>(10);
+  const { openHelp } = useHelp();
 
   // 获取当前月份的对账结果
   const fetchReconciliation = useCallback(async () => {
@@ -225,9 +229,16 @@ const ReconciliationPage: React.FC = () => {
   return (
     <Box sx={{ p: 3 }}>
       {/* 标题区域 */}
-      <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold', mb: 3 }}>
-        对账管理
-      </Typography>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+        <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold', mb: 0 }}>
+          对账管理
+        </Typography>
+        <Tooltip title="查看帮助">
+          <IconButton onClick={() => openHelp('reconciliation')} color="primary">
+            <HelpOutlineIcon />
+          </IconButton>
+        </Tooltip>
+      </Stack>
 
       {/* 控制面板 */}
       <Card variant="outlined" sx={{ p: 2, mb: 3 }}>

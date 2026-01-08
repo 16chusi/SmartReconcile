@@ -2,17 +2,20 @@ import React, { useState } from 'react';
 import {
   Box, Paper, Typography, Button, Stack,
   TextField, MenuItem, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Chip, Alert, TablePagination
+  TableContainer, TableHead, TableRow, Chip, Alert, TablePagination,
+  Tooltip, IconButton
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon, HelpOutline as HelpOutlineIcon } from '@mui/icons-material';
 import html2canvas from 'html2canvas';
 import { reportService, OverdueDetail } from '../services/reportService';
+import { useHelp } from '../contexts/HelpContext';
 
 interface OverdueDetailsProps {
   onBack?: () => void;
 }
 
 export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
+  const { openHelp } = useHelp();
   const [year, setYear] = useState('2025');
   const [month, setMonth] = useState('11');
   const [data, setData] = useState<OverdueDetail[]>([]);
@@ -76,19 +79,26 @@ export const OverdueDetails: React.FC<OverdueDetailsProps> = ({ onBack }) => {
   return (
     <Box sx={{ p: 3 }}>
       {/* 标题和返回按钮 */}
-      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
-        {onBack && (
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={onBack}
-          >
-            返回
-          </Button>
-        )}
-        <Typography variant="h4" fontWeight="bold">
-          欠费明细表
-        </Typography>
+      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          {onBack && (
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={onBack}
+            >
+              返回
+            </Button>
+          )}
+          <Typography variant="h4" fontWeight="bold">
+            欠费明细表
+          </Typography>
+        </Stack>
+        <Tooltip title="查看帮助">
+          <IconButton onClick={() => openHelp('reports')} color="primary" size="small">
+            <HelpOutlineIcon />
+          </IconButton>
+        </Tooltip>
       </Stack>
 
       {/* 控制面板 */}

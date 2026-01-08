@@ -2,20 +2,23 @@ import React, { useState } from 'react';
 import {
   Box, Paper, Typography, Button, Stack,
   TextField, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Chip, Select, MenuItem, FormControl, InputLabel, TablePagination, Alert
+  TableContainer, TableHead, TableRow, Chip, Select, MenuItem, FormControl, InputLabel, TablePagination, Alert,
+  Tooltip, IconButton
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon, HelpOutline as HelpOutlineIcon } from '@mui/icons-material';
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Legend, ResponsiveContainer, BarChart, Bar, Tooltip as RechartsTooltip
 } from 'recharts';
 import html2canvas from 'html2canvas';
 import { reportService, CompanyConsumptionTrend } from '../services/reportService';
+import { useHelp } from '../contexts/HelpContext';
 
 interface ConsumptionTrendProps {
   onBack?: () => void;
 }
 
 export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) => {
+  const { openHelp } = useHelp();
   const [year, setYear] = useState('2025');
   const [selectedCompanies, setSelectedCompanies] = useState<string[]>([]);
   const [data, setData] = useState<CompanyConsumptionTrend[]>([]);
@@ -113,19 +116,26 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
   return (
     <Box sx={{ p: 3 }}>
       {/* 标题和返回按钮 */}
-      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
-        {onBack && (
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={onBack}
-          >
-            返回
-          </Button>
-        )}
-        <Typography variant="h4" fontWeight="bold">
-          公司消费次数走势
-        </Typography>
+      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          {onBack && (
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={onBack}
+            >
+              返回
+            </Button>
+          )}
+          <Typography variant="h4" fontWeight="bold">
+            公司消费次数走势
+          </Typography>
+        </Stack>
+        <Tooltip title="查看帮助">
+          <IconButton onClick={() => openHelp('reports')} color="primary" size="small">
+            <HelpOutlineIcon />
+          </IconButton>
+        </Tooltip>
       </Stack>
 
       {/* 控制面板 */}
@@ -212,7 +222,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
                     <YAxis allowDecimals={false} />
-                    <Tooltip />
+                    <RechartsTooltip />
                     <Legend />
                     {chartDisplayData.map((item, index) => {
                       const colors = ['#2196f3', '#4caf50', '#ff9800', '#f44336', '#9c27b0', '#00bcd4', '#795548', '#e91e63', '#3f51b5', '#009688'];
@@ -252,7 +262,7 @@ export const ConsumptionTrend: React.FC<ConsumptionTrendProps> = ({ onBack }) =>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
                     <YAxis allowDecimals={false} />
-                    <Tooltip />
+                    <RechartsTooltip />
                     <Legend />
                     {chartDisplayData.map((item, index) => {
                       const colors = ['#2196f3', '#4caf50', '#ff9800', '#f44336', '#9c27b0', '#00bcd4', '#795548', '#e91e63', '#3f51b5', '#009688'];

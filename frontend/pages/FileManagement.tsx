@@ -38,6 +38,8 @@ import { services } from '../services/factory';
 import { StatementFile } from '../types';
 import { AppRoute } from '../types';
 import { ShowMessageDialog } from '../wailsjs/go/main/App';
+import { useHelp } from '../contexts/HelpContext';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 interface FileManagementProps {
   onNavigate?: (route: AppRoute, data?: any) => void;
@@ -54,6 +56,7 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const { openHelp } = useHelp();
 
   // 分页状态
   const [page, setPage] = useState(0);
@@ -274,7 +277,12 @@ export const FileManagement: React.FC<FileManagementProps> = ({ onNavigate }) =>
         <Typography variant="h5" fontWeight="bold">
           银行对账单管理
         </Typography>
-        <Stack direction="row" spacing={2}>
+        <Stack direction="row" spacing={1}>
+          <Tooltip title="查看帮助">
+            <IconButton onClick={() => openHelp('files')} color="primary">
+              <HelpOutlineIcon />
+            </IconButton>
+          </Tooltip>
           <Button
             variant="outlined"
             startIcon={<RefreshIcon />}

@@ -6,10 +6,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ModelsPage from '../src/pages/Settings/Models';
+import { IconButton, Tooltip } from '@mui/material';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import { useHelp } from '../contexts/HelpContext';
 
 type TabId = 'ai' | 'general' | 'data' | 'security';
 
 export const Settings: React.FC = () => {
+  const { openHelp } = useHelp();
   const [activeTab, setActiveTab] = useState<TabId>('ai');
   const { changePassword } = useAuth();
 
@@ -239,8 +243,13 @@ export const Settings: React.FC = () => {
     <div className="h-full flex flex-col md:flex-row gap-6">
       {/* Sidebar Navigation */}
       <div className="w-full md:w-64 flex-shrink-0 bg-white rounded-xl border border-gray-200 overflow-hidden h-fit">
-         <div className="p-4 border-b border-gray-100 bg-gray-50">
+         <div className="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
             <h2 className="font-bold text-gray-800">设置导航</h2>
+            <Tooltip title="查看帮助">
+              <IconButton onClick={() => openHelp('settings')} color="primary" size="small">
+                <HelpOutlineIcon />
+              </IconButton>
+            </Tooltip>
          </div>
          <nav className="p-2 space-y-1 overflow-x-auto md:overflow-visible flex md:block">
             {tabs.map(tab => (
